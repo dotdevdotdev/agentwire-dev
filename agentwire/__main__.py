@@ -256,7 +256,7 @@ Command Categories:
     c_start.add_argument(
         "--roster", help="Comma-separated lens names (default: full bundled roster)"
     )
-    c_start.add_argument("--posture", help="Permission mode for council sessions (default: bypass)")
+    c_start.add_argument("--posture", help="Permission mode for council sessions (default: session.default_posture in config.yaml)")
     c_start.add_argument("--model", help="Model override for all council sessions")
     c_start.add_argument(
         "--force", action="store_true", help="Tear down a live sitting first"

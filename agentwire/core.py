@@ -23,10 +23,10 @@ import uuid
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .config import default_posture
 from .history import HISTORY_DIR_SHELL
 from .project_config import (
     BARE,
-    DEFAULT_POSTURE,
     POSTURES,
     get_parent_from_config,
     resolve_posture,
@@ -673,11 +673,12 @@ def build_agent_command(
         parts.append("--dangerously-skip-permissions")
     elif posture == "auto":
         parts.extend(["--enable-auto-mode", "--permission-mode", "auto"])
-        # Inject core allows that bypass the classifier entirely (zero token cost)
+        # Inject core allows that bypass the classifier entirely (zero token cost).
+        # No file tools: auto mode already allows reads and working-directory
+        # edits, and Claude Code warns at startup about each `Tool(*)` file rule.
         core_allows = [
             "Bash(agentwire *)", "Bash(tmux *)", "Bash(git *)",
             "Bash(gh pr create*)", "Bash(gh pr view*)",
-            "Read(*)", "Edit(*)", "Write(*)", "Glob(*)", "Grep(*)",
         ]
         parts.extend(["--allowedTools", shlex.quote(",".join(core_allows))])
 
@@ -2151,8 +2152,9 @@ def _resolve_posture_from_args(args) -> tuple[str | None, str | None]:
     """Resolve the session's posture from the shared spawn-flag core.
 
     Posture is the ONLY session axis (#729), and every spawn defaults to the
-    same one — bypass — regardless of kind/topology: workers run bypass
-    just like orchestrators, no tool-locking. Precedence:
+    same one — ``session.default_posture`` in config.yaml, bypass unless set —
+    regardless of kind/topology: workers run it just like orchestrators, no
+    tool-locking. Precedence:
     explicit --posture first; else the internal --bare/--prompted booleans
     (set by cmd_worktree / cmd_recreate callers); else the default posture.
 
@@ -2169,12 +2171,12 @@ def _resolve_posture_from_args(args) -> tuple[str | None, str | None]:
         return BARE, None
     if getattr(args, 'prompted', False):
         return "prompted", None
-    return DEFAULT_POSTURE, None
+    return default_posture(), None
 
 
-def _resolve_posture_or_config(args, project_config, default: str = DEFAULT_POSTURE) -> tuple[str | None, str | None]:
-    """Posture for recreate/fork: explicit --posture wins, else the source
-    config's posture, else *default*. Returns ``(posture, error)``."""
+def _resolve_posture_or_config(args, project_config) -> tuple[str | None, str | None]:
+    """Posture for recreate/fork/resume: explicit --posture wins, else the source
+    config's posture, else the configured default. Returns ``(posture, error)``."""
     posture = getattr(args, 'posture', None)
     if posture:
         try:
@@ -2182,12 +2184,7 @@ def _resolve_posture_or_config(args, project_config, default: str = DEFAULT_POST
         except ValueError as e:
             return None, str(e)
     cfg_posture = getattr(project_config, 'posture', None) if project_config else None
-    if cfg_posture:
-        try:
-            return resolve_posture(cfg_posture), None
-        except ValueError:
-            return default, None
-    return default, None
+    return cfg_posture or default_posture(), None
 
 
 def _add_posture_flag(parser) -> None:
@@ -2198,7 +2195,8 @@ def _add_posture_flag(parser) -> None:
     """
     parser.add_argument("--posture", choices=[*POSTURES, BARE],
                         help="Permission mode the agent runs under: bypass/prompted/auto "
-                             "(or bare for no agent). Default: bypass.")
+                             "(or bare for no agent). Default: session.default_posture "
+                             "in config.yaml (bypass unless set).")
 
 
 def _git_behind_origin(repo: Path, base: str = "main", do_fetch: bool = True):

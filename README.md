@@ -203,8 +203,10 @@ Workers execute tasks autonomously while the orchestrator coordinates.
 
 AgentWire is not a guard. Sessions default to the `bypass` posture
 (`--dangerously-skip-permissions`), so agents can run any command your user can.
-Set `posture: prompted` or `posture: auto` for an approval step. If you want a
-hook layer that screens an agent's destructive commands, the separate
+For an approval step, set `posture: prompted` or `posture: auto` in a project's
+`.agentwire.yml`, or `session.default_posture` in `~/.agentwire/config.yaml` to
+change the default everywhere. If you want a hook layer that screens an agent's
+destructive commands, the separate
 [`damage-control-dev`](https://pypi.org/project/damage-control-dev/) project is an
 optional add-on; see its documentation for what it covers.
 

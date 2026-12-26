@@ -16,7 +16,7 @@ from pathlib import Path
 
 import yaml
 
-from .config import get_config
+from .config import default_posture, get_config
 from .ssh import ssh_base_opts
 
 # Default config directory
@@ -193,7 +193,7 @@ def _discover_local_projects(projects_dir: Path) -> list[dict]:
         projects.append({
             "name": folder.name,
             "path": str(folder),
-            "posture": cfg.get("posture", "bypass"),
+            "posture": cfg.get("posture") or default_posture(),
             "roles": cfg.get("roles", []),
             "machine": "local",
         })
@@ -255,7 +255,7 @@ done
         projects.append({
             "name": folder_name,
             "path": f"{projects_dir}/{folder_name}",
-            "posture": cfg.get("posture", "bypass"),
+            "posture": cfg.get("posture") or default_posture(),
             "roles": cfg.get("roles", []),
             "machine": machine_id,
         })
@@ -303,7 +303,7 @@ def _resolve_extra_projects(extra: list[dict], machine_filter: str | None = None
             projects.append({
                 "name": entry.get("name", p.name),
                 "path": str(p),
-                "posture": cfg.get("posture", "bypass"),
+                "posture": cfg.get("posture") or default_posture(),
                 "roles": cfg.get("roles", []),
                 "machine": "local",
             })
@@ -339,7 +339,7 @@ fi
             projects.append({
                 "name": name,
                 "path": path,
-                "posture": cfg.get("posture", "bypass"),
+                "posture": cfg.get("posture") or default_posture(),
                 "roles": cfg.get("roles", []),
                 "machine": entry_machine,
             })

@@ -90,8 +90,13 @@ These are commands any agentwire-managed agent might need:
 ```
 Bash(agentwire *)    Bash(tmux *)    Bash(git *)
 Bash(gh pr create*)  Bash(gh pr view*)
-Read(*)  Edit(*)  Write(*)  Glob(*)  Grep(*)
 ```
+
+File tools are deliberately absent. Reads and edits inside the working directory are
+already auto-approved (see the decision order above), and current Claude Code reads
+`Edit(*)` as working-directory only, so those rules added nothing and printed a startup
+warning each. A bare `Edit` or `Write` would allow every path on the machine without the
+classifier; edits outside the working directory should go through it.
 
 These bypass the classifier entirely — zero token cost. Everything else goes through it.
 
@@ -204,7 +209,7 @@ agentwire new myproject --posture auto
 session_create(name="myproject", posture="auto")
 ```
 
-The injected core allows cover `agentwire *`, `tmux *`, common `git *` / `gh pr *` operations, and the read/edit/write/glob/grep tools. Anything outside that list flows through the classifier (or, if it matches your user/project allowlists from Layer 2/3 above, runs without classifier cost).
+The injected core allows cover `agentwire *`, `tmux *`, and common `git *` / `gh pr *` operations; reads and working-directory edits need no rule. Anything outside that list flows through the classifier (or, if it matches your user/project allowlists from Layer 2/3 above, runs without classifier cost).
 
 ---
 

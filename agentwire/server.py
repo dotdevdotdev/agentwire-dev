@@ -35,7 +35,7 @@ from aiohttp import web
 
 from . import __version__, prompt_router, security
 from .cached_status import CachedStatusChecker
-from .config import Config, load_config, voice_enabled
+from .config import Config, default_posture, load_config, voice_enabled
 from .routes.artifacts import ArtifactsRoutesMixin, register_artifacts_routes
 from .routes.config import ConfigRoutesMixin, register_config_routes
 from .routes.council import CouncilRoutesMixin, register_council_routes
@@ -154,7 +154,8 @@ class SessionConfig:
     machine: str | None = None
     path: str | None = None
     claude_session_id: str | None = None  # Claude Code session UUID for forking
-    posture: str = "bypass"  # Permission mode: bypass | prompted | auto, or bare
+    # Permission mode: bypass | prompted | auto, or bare
+    posture: str = field(default_factory=default_posture)
     roles: list = None  # Composable roles array
     spawned_by: str | None = None  # Parent session (for worker sessions)
 
@@ -759,7 +760,7 @@ class AgentWireServer(
             return SessionConfig(voice=self.config.tts.default_voice)
 
         return SessionConfig(
-            posture=yaml_config.get("posture", "bypass"),
+            posture=yaml_config.get("posture") or default_posture(),
             roles=yaml_config.get("roles", []),
             voice=yaml_config.get("voice", self.config.tts.default_voice),
         )

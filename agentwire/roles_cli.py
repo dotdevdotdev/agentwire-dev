@@ -176,7 +176,7 @@ def cmd_projects_create(args) -> int:
         return _fail(f"Failed to create directory: {e}")
 
     gitignore_updated = ensure_gitignored(project_path)
-    config = ProjectConfig(posture="bypass", roles=[], voice=None)
+    config = ProjectConfig()
     if not save_project_config(config, project_path):
         return _fail("Created project directory but failed to write .agentwire.yml")
 
@@ -283,7 +283,7 @@ def cmd_projects_add(args) -> int:
     already_bound = config_file.exists()
 
     if not already_bound and not check_mode:
-        cfg = ProjectConfig(posture="bypass", roles=[], voice=None)
+        cfg = ProjectConfig()
         if not save_project_config(cfg, p):
             return _fail(f"Failed to write .agentwire.yml at {p}")
 

@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from . import chrome_tabs, cohort, pane_manager, services, worktree_registry
+from .config import default_posture
 from .core import (
     EFFORT_LEVELS,
     _check_tmux_installed,
@@ -47,7 +48,6 @@ from .core import (
     unparented_delegation_warning,
 )
 from .project_config import (
-    DEFAULT_POSTURE,
     POSTURES,
     ProjectConfig,
     WorktreeOverrides,
@@ -94,17 +94,17 @@ def cmd_session_defaults(args) -> int:
     resolver, one source of truth.
     """
     kind = getattr(args, 'kind', None) or 'orchestrator'
-    posture = getattr(args, 'posture', None)
-    # Every spawn defaults to bypass now (workers included) — kind no longer
-    # affects the posture, only the intrinsic role etiquette below.
+    # Every spawn shares one default posture (workers included) — kind does not
+    # affect the posture, only the intrinsic role etiquette below.
+    posture = getattr(args, 'posture', None) or default_posture()
     try:
-        resolved = resolve_posture(posture or DEFAULT_POSTURE)
+        resolved = resolve_posture(posture)
     except ValueError as e:
         return _output_result(False, True, str(e))
     _output_json({
         "success": True,
         "kind": kind,
-        "posture": posture or DEFAULT_POSTURE,
+        "posture": posture,
         "resolved_posture": resolved,  # validated posture, for the resolver display
         "roles": resolve_roles(kind),  # intrinsic etiquette (chips); user roles layer on top
         "postures": list(POSTURES),
@@ -497,7 +497,7 @@ def cmd_new(args) -> int:
     # affects shells spawned AFTER the call).
 
     # Determine posture. Precedence: explicit --posture / internal booleans
-    # (shared core) → existing .agentwire.yml posture → default (bypass).
+    # (shared core) → existing .agentwire.yml posture → session.default_posture.
     persist = getattr(args, 'persist', False)
     posture_explicit = bool(
         getattr(args, 'posture', None)
@@ -511,9 +511,8 @@ def cmd_new(args) -> int:
     else:
         existing_config = load_project_config(session_path)
         if existing_config and existing_config.posture:
-            posture = resolve_posture(existing_config.posture)
+            posture = existing_config.posture
         else:
-            # Kind default posture (no global default-role lookup).
             posture, _ = _resolve_posture_from_args(args)
 
     # Record the creating session as parent for prompt routing. --created-by
@@ -855,7 +854,7 @@ def cmd_recreate(args) -> int:
         # Step 5: Create new session
         session_path = worktree_path if branch else project_path
 
-        # Determine posture from --posture flag, else default bypass (the
+        # Determine posture from --posture flag, else the configured default (the
         # remote project_config isn't readable here).
         posture, st_err = _resolve_posture_or_config(args, None)
         if st_err:

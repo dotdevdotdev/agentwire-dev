@@ -19,7 +19,7 @@ import yaml
 # `bare` sentinel is orthogonal: no agent, so no permission mode at all.
 # Tool-locking postures (restricted/readonly) were dropped — no tool allowlists.
 POSTURES = ("bypass", "prompted", "auto")
-DEFAULT_POSTURE = "bypass"
+DEFAULT_POSTURE = "bypass"  # built-in; spawns read config.default_posture(), which can override it
 BARE = "bare"
 
 
@@ -30,7 +30,7 @@ def resolve_posture(value: str) -> str:
     sentinel. Raises ``ValueError`` on an unknown value so a typo fails loudly
     instead of silently picking a tier.
     """
-    v = (value or DEFAULT_POSTURE).strip().lower()
+    v = value.strip().lower()
     if v == BARE:
         return BARE
     if v not in POSTURES:
@@ -94,7 +94,9 @@ class ProjectConfig:
     Shared by all sessions running in this project folder.
     Session name is NOT stored here - it's runtime context from environment.
     """
-    posture: str = DEFAULT_POSTURE  # Permission mode: bypass|prompted|auto, or bare
+    # Permission mode: bypass|prompted|auto, or bare. None = not set here, so
+    # the spawn uses `session.default_posture` from config.yaml.
+    posture: Optional[str] = None
     roles: list[str] = field(default_factory=list)  # Composable roles
     voice: Optional[str] = None  # TTS voice
     parent: Optional[str] = None  # Parent session for hierarchical notifications
@@ -102,9 +104,9 @@ class ProjectConfig:
 
     def to_dict(self) -> dict:
         """Convert to dictionary for YAML serialization."""
-        d = {
-            "posture": self.posture,
-        }
+        d: dict[str, Any] = {}
+        if self.posture:
+            d["posture"] = self.posture
         if self.roles:
             d["roles"] = self.roles
         if self.voice:
@@ -127,10 +129,12 @@ class ProjectConfig:
         voice = data.get("voice")
         parent = data.get("parent")
 
-        try:
-            posture = resolve_posture(str(data.get("posture", DEFAULT_POSTURE)))
-        except ValueError:
-            posture = DEFAULT_POSTURE  # Unknown value → fall back, don't crash config load
+        posture = None
+        if data.get("posture"):
+            try:
+                posture = resolve_posture(str(data["posture"]))
+            except ValueError:
+                pass  # Unknown value → treat as unset, don't crash config load
 
         return cls(
             posture=posture,
