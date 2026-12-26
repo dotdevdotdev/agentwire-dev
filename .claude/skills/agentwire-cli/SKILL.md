@@ -48,9 +48,9 @@ agentwire wait --children       # BLOCK on the child sessions you spawned (#852)
                                 #   --no-cohort; --kind orchestrator never enrolls).
 agentwire worktree name         # new branch + worktree + STANDALONE session
                                 #   "worktree session" ALWAYS means this command — never
-                                #   `spawn --branch` (that makes a pane). Defaults to the
-                                #   bypass posture (autonomous, topology-driven — same for
-                                #   every role on this verb); override with --posture.
+                                #   `spawn --branch` (that makes a pane). Posture is
+                                #   session.default_posture from config.yaml (bypass unless
+                                #   set), same for every role; override with --posture.
                                 #   ROLE defaults to "worker" (zero behavior change) — the
                                 #   worker-worktree etiquette role is intrinsic to that
                                 #   default (isolation, no rebuild/restart, verify

@@ -36,6 +36,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from agentwire.config import default_posture
 from agentwire.council import inbox, state, view
 
 # --- output helpers -----------------------------------------------------------
@@ -291,7 +292,7 @@ def cmd_council_start(args) -> int:
             kill_session(s)
         state.clear_sitting(name)
 
-    posture = getattr(args, "posture", None) or "bypass"
+    posture = getattr(args, "posture", None) or default_posture()
     model = getattr(args, "model", None)
     _write_workspace(name, posture)
     workspace = str(state.workspace_dir(name))

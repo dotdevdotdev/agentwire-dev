@@ -21,6 +21,7 @@ from .core import (
     _notify_portal_sessions_changed,
     _output_json,
     _output_result,
+    _resolve_posture_or_config,
     _run_remote,
     build_agent_command,
     delete_session_record,
@@ -191,7 +192,10 @@ def cmd_history_resume(args) -> int:
     # Load project config for type and roles
     project_config = load_project_config(project_path)
     if project_config is None:
-        project_config = ProjectConfig(posture="bypass", roles=[])
+        project_config = ProjectConfig()
+    posture, st_err = _resolve_posture_or_config(args, project_config)
+    if st_err:
+        return _output_result(False, json_mode, st_err)
 
     # Generate session name if not provided
     if not name:
@@ -244,7 +248,7 @@ def cmd_history_resume(args) -> int:
     # The role temp-file path (if any) is already inlined in agent.command via
     # --append-system-prompt "$(<...)"; it persists (delete=False) for claude to
     # read at launch, so there's nothing to hold onto here.
-    agent = build_agent_command(project_config.posture, roles, resume_session_id=session_id)
+    agent = build_agent_command(posture, roles, resume_session_id=session_id)
     agent_cmd = agent.command
 
     if machine_id and machine_id != "local":
@@ -289,7 +293,7 @@ def cmd_history_resume(args) -> int:
                 "resumed_from": session_id,
                 "path": remote_path,
                 "machine": machine_id,
-                "posture": project_config.posture,
+                "posture": posture,
             })
         else:
             host = machine.get('host', machine_id)
@@ -342,7 +346,7 @@ def cmd_history_resume(args) -> int:
             "resumed_from": session_id,
             "path": str(project_path),
             "machine": None,
-            "posture": project_config.posture,
+            "posture": posture,
         })
     else:
         print(f"Resumed session '{name}' (forked from {session_id})")

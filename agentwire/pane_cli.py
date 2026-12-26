@@ -931,8 +931,8 @@ def cmd_spawn(args) -> int:
     if missing:
         return _output_result(False, json_mode, f"Roles not found: {', '.join(missing)}")
 
-    # Resolve posture via the shared spawn core (defaults to bypass —
-    # a worker pane runs bypass, no tool-locking).
+    # Resolve posture via the shared spawn core — a worker pane gets the same
+    # default as any other spawn, no tool-locking.
     posture, st_err = _resolve_posture_from_args(args)
     if st_err:
         return _output_result(False, json_mode, st_err)

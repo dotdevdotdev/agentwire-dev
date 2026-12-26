@@ -141,7 +141,7 @@ def register_helper_parser(subparsers) -> None:
     p.add_argument("--project", "-p", help="Repo/dir to share (default: git root of cwd)")
     p.add_argument("--prompt", help="First message to deliver once the session is ready")
     p.add_argument("--roles", help="Extra roles (comma-separated) — STACK on the worker rail")
-    p.add_argument("--posture", help="Permission posture (default: bypass)")
+    p.add_argument("--posture", help="Permission posture (default: session.default_posture in config.yaml)")
     p.add_argument("--model", help="Model override")
     p.add_argument("--env", action="append", help="Env var KEY=VALUE (repeatable)")
     p.add_argument("--created-by", help="Force the parent session ('' for a standalone root)")

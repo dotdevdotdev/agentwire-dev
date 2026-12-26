@@ -218,6 +218,10 @@ session:
                              # session (appended last for recency weight). Headless roles
                              # (worker, task-runner, notifications) and soul/soul-* sessions
                              # are excluded automatically; per-session opt-out: --no-soul on new/dev
+  default_posture: bypass    # bypass | prompted | auto. Used when neither --posture nor the
+                             # project's .agentwire.yml `posture:` is set. An invalid value is
+                             # an error. Hand-edit only: `agentwire config set` refuses it, so
+                             # an agent can't loosen it.
 
 beta:
   # Opt-in gates for features that SHIP on main but stay off until asked for.

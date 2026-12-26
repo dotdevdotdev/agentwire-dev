@@ -299,7 +299,7 @@ def run_onboarding(skip_session: bool = True, force: bool = False) -> int:
     agent_command = "claude --dangerously-skip-permissions"
     print_success(f"Agent: {agent_command}")
     print_info("  AgentWire is not a guard: sessions run with the bypass posture by default, so agents can run any command.")
-    print_info("  Use posture: prompted or posture: auto in .agentwire.yml if you want an approval step.")
+    print_info("  For an approval step, set session.default_posture (config.yaml) or posture (.agentwire.yml) to prompted or auto.")
 
     # ─────────────────────────────────────────────────────────────
     # Question 3: Topology

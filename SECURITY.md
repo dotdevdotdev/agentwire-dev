@@ -51,7 +51,7 @@ bypass sessions safe.
 
 ### Redundant Permissions Bypass (`--dangerously-skip-permissions`)
 
-By default, AgentWire initializes Claude Code with the `--dangerously-skip-permissions` flag, which skips Claude Code's own approval prompts. AgentWire adds no compensating control: an agent in a bypass session can run any command your user can. Use `posture: prompted` or `posture: auto` if you want an approval step instead.
+By default, AgentWire initializes Claude Code with the `--dangerously-skip-permissions` flag, which skips Claude Code's own approval prompts. AgentWire adds no compensating control: an agent in a bypass session can run any command your user can. Use `posture: prompted` or `posture: auto` if you want an approval step instead: per project in `.agentwire.yml`, or as the default for every spawn with `session.default_posture` in `~/.agentwire/config.yaml`.
 
 ## Trust Model
 

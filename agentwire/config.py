@@ -13,6 +13,8 @@ from typing import Optional
 
 import yaml
 
+from .project_config import DEFAULT_POSTURE, POSTURES
+
 # Gitignored files a fresh git worktree needs seeded — a worktree can't load
 # its session/task config without them. Single source of truth: referenced
 # by WorktreesConfig's default below, the config-loading fallback further
@@ -482,6 +484,18 @@ class SessionConfig:
     """
 
     inject_soul: bool = True  # Append the bundled soul personality role to human-facing sessions
+    # Posture for a spawn with no --posture and no `posture:` in .agentwire.yml.
+    # Not `agentwire config set`-able: an agent could loosen its own successors.
+    default_posture: str = DEFAULT_POSTURE
+
+    def __post_init__(self):
+        # Raise rather than fall back: the built-in is the LEAST restrictive
+        # posture, so a typo for `auto` must not silently mean bypass.
+        if self.default_posture not in POSTURES:
+            raise ValueError(
+                f"session.default_posture {self.default_posture!r} is not valid "
+                f"(allowed: {', '.join(POSTURES)})"
+            )
 
 
 @dataclass
@@ -1032,6 +1046,7 @@ def _dict_to_config(data: dict) -> Config:
     session_data = data.get("session", {}) or {}
     session = SessionConfig(
         inject_soul=bool(session_data.get("inject_soul", True)),
+        default_posture=session_data.get("default_posture", DEFAULT_POSTURE),
     )
 
     # Beta opt-ins. Absent section, absent key, or a non-dict `beta:` all mean
@@ -1124,6 +1139,14 @@ def reload_config(config_path: Optional[Path] = None) -> Config:
     global _config
     _config = load_config(config_path)
     return _config
+
+
+def default_posture() -> str:
+    """The posture a spawn gets when nothing chose one (``session.default_posture``).
+
+    Read fresh, so an edit reaches the next spawn without a portal restart.
+    """
+    return load_config().session.default_posture
 
 
 def enabled_beta_flags() -> set[str]:

@@ -1,5 +1,6 @@
 """Tests for build_agent_command — the ONE flag-builder, keyed on posture (#729)."""
 
+import shlex
 import stat
 from pathlib import Path
 
@@ -37,6 +38,16 @@ class TestBuildAgentCommand:
         cmd = self._build("bypass")
         assert "claude" in cmd.command
         assert "--dangerously-skip-permissions" in cmd.command
+
+    def test_auto_allows_no_wildcard_file_tools(self):
+        """Claude Code prints a startup warning for each `Tool(*)` file rule, and
+        a bare `Edit`/`Write` would let edits anywhere skip the classifier."""
+        argv = shlex.split(self._build("auto").command)
+        allows = argv[argv.index("--allowedTools") + 1].split(",")
+        assert "Bash(git *)" in allows
+        file_tools = ("Read", "Edit", "Write", "Glob", "Grep")
+        bad = [rule for rule in allows if rule.split("(")[0] in file_tools]
+        assert not bad, bad
 
     def test_resume_inserts_flags_after_claude(self):
         """The conversation flags now come from a shell array the prelude
