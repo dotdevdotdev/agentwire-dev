@@ -39,6 +39,14 @@ After changing `alerts.permission_wait`, run `agentwire hooks install` again: Cl
 - **Status** comes from `claude agents --json`: `idle`, `busy` or `waiting` on an answer.
 - **Stopping** sends `/exit` when the input box is empty, then closes the tmux session. The worktree stays.
 
+## Portal
+
+- **Sidebar.** Option+` or the tab on the left edge shows and hides it. Pinned, it sits beside the terminals; otherwise it slides over them and closes when you click elsewhere.
+- **Open terminals.** × closes the terminal and leaves the session running. Option+[ and Option+] step through them.
+- **Terminal font.** A slider under Display. The default is 16px, or 20px in a narrow window.
+
+The pin and the font size are remembered in the browser.
+
 ## Alerts
 
 `agentwire hooks install` registers `agentwire hook` in `~/.claude/settings.json` for two events:

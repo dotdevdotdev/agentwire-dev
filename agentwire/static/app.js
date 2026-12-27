@@ -1,5 +1,7 @@
 import { api, connect } from './api.js';
-import { TerminalPane } from './terminal.js';
+import { onOption } from './hotkeys.js';
+import { openSidebar } from './sidebar.js';
+import { TerminalPane, fontSize, saveFontSize } from './terminal.js';
 
 const $ = (id) => document.getElementById(id);
 const panes = new Map(); // session name -> TerminalPane
@@ -14,7 +16,7 @@ function el(tag, props = {}, ...children) {
 }
 
 function notify(error) {
-  $('notice').textContent = error?.message || error || '';
+  $('notice').firstElementChild.textContent = error?.message || error || '';
   $('notice').hidden = !error;
 }
 
@@ -34,7 +36,8 @@ function show(name) {
     });
   }
   layout();
-  panes.get(name)?.term.focus();
+  if (name) panes.get(name).term.focus();
+  else openSidebar();
 }
 
 function closePane(name) {
@@ -55,19 +58,32 @@ function layout() {
   $('grid-toggle').hidden = panes.size < 2;
   $('title').textContent = current ?? '';
   document.title = current ? `${current} · AgentWire` : 'AgentWire';
+  renderOpen();
   renderSessions();
 }
 
 // --- sidebar -----------------------------------------------------------------
 
+function renderOpen() {
+  $('open-terminals').hidden = panes.size === 0;
+  $('open-list').replaceChildren(...[...panes.keys()].map((name) => {
+    const open = el('button', { type: 'button', className: 'name', textContent: name, onclick: () => show(name) });
+    open.ariaCurrent = String(name === current);
+    const close = el('button', { type: 'button', className: 'close', textContent: '×', onclick: () => closePane(name) });
+    close.title = 'Close the terminal; the session keeps running';
+    close.ariaLabel = `Close the terminal of ${name}`;
+    return el('li', { className: 'open-terminal' }, open, close);
+  }));
+}
+
 function sessionItem(session) {
   const state = session.status ?? 'none';
   const says = session.waiting_for ?? session.status ?? 'not running Claude';
-  const project = session.path.split('/').at(-1);
+  const path = session.path.replace(/^\/Users\/[^/]+/, '~');
   const open = el('button', { type: 'button', className: 'open', onclick: () => show(session.name) },
     el('span', { className: `dot ${state}` }),
     el('span', { className: 'name', textContent: session.name }),
-    el('small', { textContent: `${says} · ${project}` }));
+    el('small', { textContent: `${says} · ${path}`, title: path }));
   open.ariaCurrent = String(session.name === current);
 
   // First click arms the button, the second one stops the session.
@@ -101,6 +117,8 @@ async function stopSession(name) {
 }
 
 function renderSessions() {
+  const count = sessions.filter((s) => !s.service).length;
+  $('count').textContent = `${count} session${count === 1 ? '' : 's'}`;
   const focused = document.activeElement?.closest?.('.session')
     && [document.activeElement.className.split(' ')[0], document.activeElement.closest('.session').dataset.name];
   for (const [list, service] of [['sessions', false], ['service-list', true]]) {
@@ -170,31 +188,44 @@ $('new-form').onsubmit = async (event) => {
   show(started.session);
 };
 
-$('sidebar-toggle').onclick = () => {
-  $('sidebar').hidden = !$('sidebar').hidden;
-  toggle($('sidebar-toggle'), 'aria-expanded', !$('sidebar').hidden);
-};
+function showFontSize() {
+  $('font-size').value = fontSize();
+  $('font-size-value').textContent = `${fontSize()}px`;
+}
+function setFontSize(size) {
+  saveFontSize(size);
+  showFontSize();
+  for (const pane of panes.values()) pane.applyFontSize();
+}
+$('font-size').oninput = () => setFontSize($('font-size').value);
+$('font-size-reset').onclick = () => setFontSize(null);
+showFontSize();
+
+$('notice').querySelector('button').onclick = () => notify('');
 
 $('grid-toggle').onclick = () => {
   toggle($('grid-toggle'), 'aria-pressed', $('grid-toggle').ariaPressed !== 'true');
   layout();
 };
 
-// Option+[ and Option+] step through the open terminals. By key code, because
-// Option changes the character; in capture, so the terminal never types it.
-document.addEventListener('keydown', (event) => {
-  const step = { BracketLeft: -1, BracketRight: 1 }[event.code];
-  if (!step || !event.altKey || event.metaKey || event.ctrlKey || panes.size < 2) return;
-  event.preventDefault();
-  event.stopPropagation();
+function step(by) {
+  if (panes.size < 2) return false;
   const names = [...panes.keys()];
-  show(names[(names.indexOf(current) + step + names.length) % names.length]);
-}, true);
+  show(names[(names.indexOf(current) + by + names.length) % names.length]);
+}
+onOption('BracketLeft', () => step(-1));
+onOption('BracketRight', () => step(1));
+
+function connected(on) {
+  $('connection').classList.toggle('online', on);
+  $('connection').ariaLabel = on ? 'Connected' : 'Not connected';
+  notify(on ? '' : 'Lost the portal; reconnecting…');
+}
 
 connect({
   path: () => '/ws/events',
-  open: () => notify(''),
-  lost: () => notify('Lost the portal; reconnecting…'),
+  open: () => connected(true),
+  lost: () => connected(false),
   message: (event) => {
     const update = JSON.parse(event.data);
     sessions = update.sessions ?? sessions;

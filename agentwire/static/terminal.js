@@ -3,6 +3,17 @@
 import { connect } from './api.js';
 
 const encoder = new TextEncoder();
+const FONT_KEY = 'agentwire.font-size';
+
+const narrow = matchMedia('(max-width: 768px)');
+
+export const fontSize = () => Number(localStorage.getItem(FONT_KEY)) || (narrow.matches ? 20 : 16);
+
+// `size` null goes back to the default, which depends on the window's width.
+export function saveFontSize(size) {
+  if (size === null) localStorage.removeItem(FONT_KEY);
+  else localStorage.setItem(FONT_KEY, size);
+}
 
 export class TerminalPane {
   constructor(container, session, onEnded) {
@@ -18,7 +29,7 @@ export class TerminalPane {
 
     this.term = new Terminal({
       cursorBlink: true,
-      fontSize: 13,
+      fontSize: fontSize(),
       fontFamily: '"FiraMono Nerd Font Mono", Menlo, Monaco, "Courier New", monospace',
       altClickMovesCursor: false,
       macOptionClickForcesSelection: true, // Option+drag selects, past tmux's mouse mode
@@ -57,6 +68,12 @@ export class TerminalPane {
   // A hidden pane has no size; it keeps its last one.
   fit() {
     if (this.screen.clientWidth && this.screen.clientHeight) this.fitter.fit();
+  }
+
+  // A hidden pane is measured again when it is shown.
+  applyFontSize() {
+    this.term.options.fontSize = fontSize();
+    this.fit();
   }
 
   close() {
