@@ -46,28 +46,17 @@ function closePane(name) {
 }
 
 function mount(name) {
-  const pane = new TerminalPane($('terminals'), name, () => closePane(name));
-  pane.element.addEventListener('focusin', () => { if (current !== name) show(name); });
-  panes.set(name, pane);
+  panes.set(name, new TerminalPane($('terminals'), name, () => closePane(name)));
 }
 
 function layout() {
-  const grid = $('grid-toggle').ariaPressed === 'true';
-  const visible = (name) => grid || name === current;
-  $('terminals').classList.toggle('grid', grid);
   $('splash').hidden = panes.size > 0;
   $('bar').hidden = panes.size === 0;
-  $('grid-toggle').hidden = panes.size < 2;
   $('title').textContent = current ?? '';
   document.title = current ? `${current} · AgentWire` : 'AgentWire';
   // Hide first, so that a new terminal starts at its full size.
-  for (const [name, pane] of panes) if (pane) pane.element.hidden = !visible(name);
-  for (const [name, pane] of panes) if (!pane && visible(name)) mount(name);
-  [...panes].forEach(([name, pane], index) => {
-    if (!pane) return;
-    pane.element.style.order = index;
-    pane.element.classList.toggle('current', name === current);
-  });
+  for (const [name, pane] of panes) if (pane) pane.element.hidden = name !== current;
+  if (current && !panes.get(current)) mount(current);
   localStorage.setItem(WINDOWS_KEY, JSON.stringify({ names: [...panes.keys()], current }));
   renderOpen();
   renderSessions();
@@ -271,11 +260,6 @@ tick();
 setInterval(tick, 1000);
 
 $('close').onclick = () => closePane(current);
-
-$('grid-toggle').onclick = () => {
-  toggle($('grid-toggle'), 'aria-pressed', $('grid-toggle').ariaPressed !== 'true');
-  layout();
-};
 
 function step(by) {
   if (panes.size < 2) return false;
