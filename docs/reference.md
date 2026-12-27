@@ -42,10 +42,11 @@ After changing `alerts.permission_wait`, run `agentwire hooks install` again: Cl
 ## Portal
 
 - **Sidebar.** Option+` or the tab on the left edge shows and hides it. Pinned, it sits beside the terminals; otherwise it slides over them and closes when you click elsewhere.
-- **Open windows.** × closes a terminal and leaves the session running. Option+[ and Option+] step through them.
+- **Session dot.** Grey is idle, purple working, amber waiting on you, light blue preparing to speak, teal speaking.
+- **Open windows.** × closes a terminal and leaves the session running. Drag to reorder; a reload opens them again. Option+[ and Option+] step through them.
 - **Terminal font.** A slider under Display. The default is 16px, or 20px in a narrow window.
 
-The pin and the font size are remembered in the browser.
+The pin, the font size and the open windows are remembered in the browser.
 
 ## Alerts
 

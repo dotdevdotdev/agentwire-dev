@@ -6,6 +6,7 @@ import asyncio
 import logging
 import sys
 import tempfile
+from collections.abc import Awaitable, Callable
 
 import aiohttp
 
@@ -13,6 +14,9 @@ from .config import TTS
 from .playback_lane import Lane
 
 logger = logging.getLogger(__name__)
+
+#: Called with ``preparing``, ``speaking``, then None.
+Report = Callable[[str | None], Awaitable[None]]
 
 _PLAYERS = {"darwin": (["/usr/bin/afplay"],)}.get(sys.platform, (["paplay"], ["aplay", "-q"], ["play", "-q"]))
 #: Absolute on macOS: people shadow `say` on PATH with an `agentwire say` wrapper.
@@ -43,7 +47,11 @@ async def _run(*command: str) -> bool:
     return await process.wait() == 0
 
 
-async def play(audio: bytes | None, text: str) -> bool:
+async def _unreported(_: str | None) -> None:
+    pass
+
+
+async def play(audio: bytes | None, text: str, report: Report = _unreported) -> bool:
     """Play on this machine's speakers, after anything already playing.
 
     Without *audio* the operating system's own voice speaks *text*.
@@ -51,6 +59,7 @@ async def play(audio: bytes | None, text: str) -> bool:
     async with Lane().aturn(text) as my_turn:
         if not my_turn:
             return False
+        await report("speaking")
         if audio is None:
             return await _run(_SYSTEM_VOICE, "--", text)
         with tempfile.NamedTemporaryFile(suffix=".wav") as f:
@@ -62,5 +71,9 @@ async def play(audio: bytes | None, text: str) -> bool:
     return False
 
 
-async def say(tts: TTS, text: str) -> bool:
-    return await play(await synthesize(tts, text), text)
+async def say(tts: TTS, text: str, report: Report = _unreported) -> bool:
+    await report("preparing")
+    try:
+        return await play(await synthesize(tts, text), text, report)
+    finally:
+        await report(None)

@@ -8,7 +8,6 @@ Code's own prompt stays in charge.
 from __future__ import annotations
 
 import json
-import os
 import subprocess
 import sys
 import traceback
@@ -20,13 +19,6 @@ from .permission_summary import spoken_name, summarize
 
 #: These need an answer, not a yes or no, so they are only announced.
 _NOT_APPROVABLE = {"AskUserQuestion", "ExitPlanMode"}
-
-
-def _session() -> str | None:
-    pane = os.environ.get("TMUX_PANE")
-    if not pane:
-        return None
-    return tmux.run("display-message", "-p", "-t", pane, "#{session_name}", check=False).strip() or None
 
 
 def _speak(text: str) -> None:
@@ -64,7 +56,7 @@ def _on_permission(config: Config, session: str, payload: dict) -> dict | None:
 
 def handle(payload: dict) -> dict | None:
     """The JSON to answer Claude Code with, or None to stay out of the way."""
-    session = _session()
+    session = tmux.current_session()
     if not session:
         return None
     config = config_module.load()

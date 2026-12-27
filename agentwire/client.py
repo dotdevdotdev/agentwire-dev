@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import asyncio
+from collections.abc import Awaitable, Callable
+
 import requests
 
-from . import paths
+from . import paths, tmux
 from .config import Config
 
 
@@ -21,3 +24,14 @@ def post(config: Config, path: str, body: dict, timeout: float = 5) -> requests.
     except (OSError, requests.RequestException):
         return None
     return response if response.ok else None
+
+
+def voice_reporter(config: Config) -> Callable[[str | None], Awaitable[None]]:
+    """Tells the portal when this session's voice is ``preparing``, ``speaking`` or done (None)."""
+    session = tmux.current_session()
+
+    async def report(state: str | None) -> None:
+        if session:
+            await asyncio.to_thread(post, config, "/api/voice", {"session": session, "state": state}, 1)
+
+    return report

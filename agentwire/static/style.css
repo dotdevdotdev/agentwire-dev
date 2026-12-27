@@ -11,6 +11,8 @@
   --primary-foreground: #000;
   --primary-subtle: rgb(0 255 102 / 30%);
   --busy: #a855f7;
+  --preparing: #38bdf8;
+  --speaking: #2dd4bf;
   --warning: #fbbf24;
   --destructive: #ff5449;
   --radius: 6px;
@@ -147,7 +149,9 @@ button.danger { background: var(--destructive); border-color: var(--destructive)
   border-radius: 4px;
   color: var(--primary);
 }
-.open-terminal button { padding: 6px 8px; background: none; border: 0; }
+.open-terminal { cursor: grab; }
+.open-terminal.dragging { opacity: 0.4; }
+.open-terminal .name, .open-terminal .close { padding: 6px 8px; background: none; border: 0; }
 .open-terminal .close { font-size: 16px; line-height: 1; opacity: 0.6; }
 .open-terminal .close:hover { opacity: 1; }
 .open-terminal .name { flex: 1; min-width: 0; overflow: hidden; text-align: left; text-overflow: ellipsis; white-space: nowrap; }
@@ -190,14 +194,15 @@ form textarea { resize: vertical; }
 }
 .session .name { overflow-wrap: anywhere; font-size: 15px; font-weight: 500; }
 .session small { grid-column: 2; overflow: hidden; color: var(--muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
-.session .tag { grid-column: 2; justify-self: start; padding: 1px 5px; border-radius: 3px; background: var(--border); color: var(--muted); font-size: 12px; }
-.session .dot.waiting ~ .tag { background: color-mix(in srgb, var(--warning) 20%, transparent); color: var(--warning); }
+.session .tag { grid-column: 2; justify-self: start; padding: 1px 5px; border-radius: 3px; background: color-mix(in srgb, var(--warning) 20%, transparent); color: var(--warning); font-size: 12px; }
 .session .stop { align-self: start; margin: 6px 8px 0 0; padding: 2px 6px; background: none; border-radius: 3px; color: var(--primary); font-size: 14px; line-height: 1; }
 .session .stop:hover, .session .stop.danger { background: none; border-color: var(--destructive); color: var(--destructive); }
 .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
 .dot.idle { background: var(--muted); opacity: 0.4; }
 .dot.busy { background: var(--busy); animation: pulse 1s ease-in-out infinite; }
 .dot.waiting { background: var(--warning); }
+.dot.preparing { background: var(--preparing); animation: pulse 0.6s ease-in-out infinite; }
+.dot.speaking { background: var(--speaking); animation: pulse 0.8s ease-in-out infinite; }
 @keyframes pulse { 50% { opacity: 0.4; } }
 
 main { flex: 1; min-width: 0; display: flex; flex-direction: column; }

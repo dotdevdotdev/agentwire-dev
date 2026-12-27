@@ -1,12 +1,15 @@
 import { api, connect } from './api.js';
 import { onOption } from './hotkeys.js';
-import { openSidebar } from './sidebar.js';
+import { closeSidebar, openSidebar } from './sidebar.js';
 import { TerminalPane, fontSize, saveFontSize } from './terminal.js';
 
 const $ = (id) => document.getElementById(id);
-const panes = new Map(); // session name -> TerminalPane
+// Open windows in their order: session name -> TerminalPane, or null until it is
+// first shown (a terminal cannot be sized while it is hidden).
+const panes = new Map();
 let sessions = [];
 let prompts = [];
+let voices = {}; // session name -> 'preparing' or 'speaking'
 let current = null;
 
 function el(tag, props = {}, ...children) {
@@ -29,16 +32,7 @@ async function attempt(action) {
 
 function show(name) {
   current = name;
-  if (name && !panes.has(name)) {
-    // Make room first, so the terminal starts at its full height.
-    $('splash').hidden = true;
-    $('bar').hidden = false;
-    if ($('grid-toggle').ariaPressed !== 'true') for (const pane of panes.values()) pane.element.hidden = true;
-    panes.set(name, new TerminalPane($('terminals'), name, () => closePane(name)));
-    panes.get(name).element.addEventListener('focusin', () => {
-      if (current !== name) show(name);
-    });
-  }
+  if (name && !panes.has(name)) panes.set(name, null);
   layout();
   if (name) panes.get(name).term.focus();
   else openSidebar();
@@ -51,20 +45,44 @@ function closePane(name) {
   else layout();
 }
 
+function mount(name) {
+  const pane = new TerminalPane($('terminals'), name, () => closePane(name));
+  pane.element.addEventListener('focusin', () => { if (current !== name) show(name); });
+  panes.set(name, pane);
+}
+
 function layout() {
   const grid = $('grid-toggle').ariaPressed === 'true';
+  const visible = (name) => grid || name === current;
   $('terminals').classList.toggle('grid', grid);
-  for (const [name, pane] of panes) {
-    pane.element.hidden = !grid && name !== current;
-    pane.element.classList.toggle('current', name === current);
-  }
   $('splash').hidden = panes.size > 0;
   $('bar').hidden = panes.size === 0;
   $('grid-toggle').hidden = panes.size < 2;
   $('title').textContent = current ?? '';
   document.title = current ? `${current} · AgentWire` : 'AgentWire';
+  // Hide first, so that a new terminal starts at its full size.
+  for (const [name, pane] of panes) if (pane) pane.element.hidden = !visible(name);
+  for (const [name, pane] of panes) if (!pane && visible(name)) mount(name);
+  [...panes].forEach(([name, pane], index) => {
+    if (!pane) return;
+    pane.element.style.order = index;
+    pane.element.classList.toggle('current', name === current);
+  });
+  localStorage.setItem(WINDOWS_KEY, JSON.stringify({ names: [...panes.keys()], current }));
   renderOpen();
   renderSessions();
+}
+
+// After a reload, open what was open, leaving out sessions that have ended.
+const WINDOWS_KEY = 'agentwire.windows';
+let restored = false;
+
+function restoreWindows() {
+  restored = true;
+  const saved = JSON.parse(localStorage.getItem(WINDOWS_KEY) ?? '{"names":[]}');
+  for (const name of saved.names) if (sessions.some((s) => s.name === name)) panes.set(name, null);
+  if (panes.size) closeSidebar();
+  show(panes.has(saved.current) ? saved.current : [...panes.keys()].at(-1) ?? null);
 }
 
 // --- sidebar -----------------------------------------------------------------
@@ -72,24 +90,57 @@ function layout() {
 function renderOpen() {
   $('open-terminals').hidden = panes.size === 0;
   $('open-list').replaceChildren(...[...panes.keys()].map((name) => {
-    const open = el('button', { type: 'button', className: 'name', textContent: name, onclick: () => show(name) });
+    // Not a <button>: Safari cannot drag a row by one.
+    const open = el('div', { className: 'name', role: 'button', tabIndex: 0, textContent: name, onclick: () => show(name) });
+    open.onkeydown = (event) => {
+      if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); show(name); }
+    };
     open.ariaCurrent = String(name === current);
     const close = el('button', { type: 'button', className: 'close', textContent: '×', onclick: () => closePane(name) });
     close.title = 'Close the terminal; the session keeps running';
     close.ariaLabel = `Close the terminal of ${name}`;
-    return el('li', { className: 'open-terminal' }, open, close);
+    const row = el('li', { className: 'open-terminal', draggable: true }, open, close);
+    row.dataset.name = name;
+    return row;
   }));
 }
 
+let dragged = null;
+$('open-list').ondragstart = (event) => {
+  dragged = event.target.closest('.open-terminal');
+  dragged.classList.add('dragging');
+  event.dataTransfer.effectAllowed = 'move';
+  event.dataTransfer.setData('text/plain', dragged.dataset.name);
+};
+$('open-list').ondragover = (event) => {
+  if (!dragged) return;
+  event.preventDefault();
+  const over = event.target.closest('.open-terminal');
+  if (!over || over === dragged) return;
+  const box = over.getBoundingClientRect();
+  over[event.clientY > box.top + box.height / 2 ? 'after' : 'before'](dragged);
+};
+$('open-list').ondrop = (event) => event.preventDefault();
+$('open-list').ondragend = () => {
+  dragged = null;
+  // A window may have closed or opened during the drag.
+  const order = [...$('open-list').children].map((row) => row.dataset.name).filter((name) => panes.has(name));
+  for (const name of order) {
+    const pane = panes.get(name);
+    panes.delete(name);
+    panes.set(name, pane);
+  }
+  layout();
+};
+
 function sessionItem(session) {
-  const state = session.status ?? 'none';
-  const says = session.waiting_for ? `waiting: ${session.waiting_for}` : session.status ?? 'not running Claude';
+  const state = voices[session.name] ?? session.status ?? 'none';
   const path = session.path.replace(/^\/Users\/[^/]+/, '~');
   const open = el('button', { type: 'button', className: 'open', onclick: () => show(session.name) },
-    el('span', { className: `dot ${state}` }),
+    el('span', { className: `dot ${state}`, role: 'img', ariaLabel: state === 'none' ? 'not running Claude' : state }),
     el('span', { className: 'name', textContent: session.name }),
-    el('small', { textContent: path, title: path }),
-    el('span', { className: 'tag', textContent: says }));
+    el('small', { textContent: path, title: path }));
+  if (session.waiting_for) open.append(el('span', { className: 'tag', textContent: `waiting: ${session.waiting_for}` }));
   open.ariaCurrent = String(session.name === current);
 
   // First click arms the button, the second one stops the session.
@@ -202,7 +253,7 @@ function showFontSize() {
 function setFontSize(size) {
   saveFontSize(size);
   showFontSize();
-  for (const pane of panes.values()) pane.fit();
+  for (const pane of panes.values()) pane?.fit();
 }
 $('font-size').oninput = () => setFontSize($('font-size').value);
 $('font-size-reset').onclick = () => setFontSize(null);
@@ -243,7 +294,9 @@ connect({
   message: (event) => {
     const update = JSON.parse(event.data);
     sessions = update.sessions ?? sessions;
+    voices = update.voices ?? voices;
     if (update.prompts) { prompts = update.prompts; renderPrompts(); }
-    renderSessions();
+    if (restored) renderSessions();
+    else restoreWindows();
   },
 });

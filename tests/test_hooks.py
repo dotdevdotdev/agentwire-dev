@@ -23,7 +23,7 @@ def world(monkeypatch):
         state["asked"].append((path, body, timeout))
         return state["answer"]
 
-    monkeypatch.setattr(hooks, "_session", lambda: "demo")
+    monkeypatch.setattr(hooks.tmux, "current_session", lambda: "demo")
     monkeypatch.setattr(hooks, "_speak", state["spoken"].append)
     monkeypatch.setattr(hooks.client, "post", post)
     return state
