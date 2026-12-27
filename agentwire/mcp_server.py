@@ -6,8 +6,8 @@ from typing import Literal
 
 from mcp.server.fastmcp import FastMCP
 
+from . import client, sessions, speech
 from . import config as config_module
-from . import sessions, speech
 
 server = FastMCP("agentwire")
 
@@ -59,7 +59,9 @@ def session_kill(session: str) -> str:
 @server.tool()
 async def say(text: str) -> str:
     """Speak one or two plain sentences to the user, out loud on their machine."""
-    return "Spoken" if await speech.say(config_module.load().tts, text) else "Could not play sound"
+    config = config_module.load()
+    spoken = await speech.say(config.tts, text, client.voice_reporter(config))
+    return "Spoken" if spoken else "Could not play sound"
 
 
 def serve() -> None:

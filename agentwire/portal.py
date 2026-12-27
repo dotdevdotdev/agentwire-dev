@@ -18,8 +18,10 @@ logger = logging.getLogger(__name__)
 
 #: Loopback only, and deliberately not configurable: the portal is a shell.
 HOST = "127.0.0.1"
-_POLL_SECONDS = 3
+_POLL_SECONDS = 1
 _MAX_WAIT = 300
+#: Forget a voice whose process died without saying it was done.
+_MAX_VOICE_SECONDS = 60
 
 
 @dataclass
@@ -61,6 +63,8 @@ class Portal:
         self.browsers: set[web.WebSocketResponse] = set()
         self.terminals: set[web.WebSocketResponse] = set()
         self.prompts: dict[int, _Prompt] = {}
+        self.voices: dict[str, str] = {}  # session -> preparing or speaking
+        self.voice_timers: dict[str, asyncio.TimerHandle] = {}
         self.ids = itertools.count(1)
         self.last: list[dict] | None = None
         self.wake = asyncio.Event()
@@ -99,14 +103,14 @@ class Portal:
                     logger.exception("could not list sessions")
             self.wake.clear()
             with contextlib.suppress(asyncio.TimeoutError):
-                await asyncio.wait_for(self.wake.wait(), 1 if self.prompts else _POLL_SECONDS)
+                await asyncio.wait_for(self.wake.wait(), _POLL_SECONDS)
 
     async def events(self, request: web.Request) -> web.WebSocketResponse:
         ws = web.WebSocketResponse(protocols=(auth.WS_PROTOCOL,), heartbeat=20)
         await ws.prepare(request)
         try:
             self.last = await asyncio.to_thread(sessions.listing)
-            await ws.send_json({"sessions": self.last,
+            await ws.send_json({"sessions": self.last, "voices": self.voices,
                                 "prompts": [p.public() for p in self.prompts.values()]})
             self.browsers.add(ws)
             async for message in ws:
@@ -115,6 +119,24 @@ class Portal:
         finally:
             self.browsers.discard(ws)
         return ws
+
+    async def _set_voice(self, session: str, state: str | None) -> None:
+        if timer := self.voice_timers.pop(session, None):
+            timer.cancel()
+        self.voices.pop(session, None)
+        if state:
+            self.voices[session] = state
+            self.voice_timers[session] = asyncio.get_running_loop().call_later(
+                _MAX_VOICE_SECONDS, lambda: asyncio.ensure_future(self._set_voice(session, None)))
+        await self._broadcast({"voices": self.voices})
+
+    async def voice(self, request: web.Request) -> web.Response:
+        body = await _body(request)
+        session, state = body.get("session"), body.get("state")
+        if not isinstance(session, str) or state not in ("preparing", "speaking", None):
+            raise web.HTTPBadRequest(text="expected a session and a state")
+        await self._set_voice(session, state)
+        return web.json_response({})
 
     # --- sessions ---------------------------------------------------------
 
@@ -231,6 +253,7 @@ class Portal:
             web.post("/api/sessions", self.start_session),
             web.delete("/api/sessions/{name:.+}", self.stop_session),
             web.get("/api/projects", self.list_projects),
+            web.post("/api/voice", self.voice),
             web.post("/api/permissions", self.ask),
             web.post(r"/api/permissions/{id:\d+}", self.answer),
             web.get("/ws/events", self.events),

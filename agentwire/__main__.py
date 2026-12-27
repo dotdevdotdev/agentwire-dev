@@ -188,7 +188,7 @@ def cmd_say(args: argparse.Namespace) -> None:
     config = config_module.load()
     if args.voice:
         config.tts.voice = args.voice
-    if not asyncio.run(speech.say(config.tts, " ".join(args.text))):
+    if not asyncio.run(speech.say(config.tts, " ".join(args.text), client.voice_reporter(config))):
         raise AgentwireError("nothing on this machine could play the sound")
 
 

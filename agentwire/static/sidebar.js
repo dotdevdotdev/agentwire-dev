@@ -26,6 +26,7 @@ function setPinned(pinned) {
 const toggle = () => setOpen(!isOpen());
 
 export const openSidebar = () => setOpen(true);
+export const closeSidebar = () => { if (!isPinned()) setOpen(false); };
 
 tab.onclick = toggle;
 pin.onclick = () => setPinned(!isPinned());

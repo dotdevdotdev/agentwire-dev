@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import re
 import subprocess
 import time
@@ -37,6 +38,14 @@ def run(*args: str, stdin: str | None = None, check: bool = True) -> str:
 def pane(session: str) -> str:
     """Target of a session's active pane. ``=`` stops tmux matching a prefix."""
     return f"={session}:"
+
+
+def current_session() -> str | None:
+    """The tmux session this process runs in."""
+    pane_id = os.environ.get("TMUX_PANE")
+    if not pane_id:
+        return None
+    return run("display-message", "-p", "-t", pane_id, "#{session_name}", check=False).strip() or None
 
 
 def safe_name(name: str) -> str:

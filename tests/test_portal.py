@@ -116,6 +116,17 @@ async def test_a_prompt_answered_in_the_terminal_leaves_the_portal(client, statu
         await until(ws, "prompts", lambda prompts: not prompts)
 
 
+async def test_a_session_shows_when_its_voice_is_in_use(client, status, monkeypatch):
+    monkeypatch.setattr(portal, "_MAX_VOICE_SECONDS", 0.3)
+    async with client.ws_connect("/ws/events", protocols=WS) as ws:
+        for state, shown in (("preparing", {"demo": "preparing"}), ("speaking", {"demo": "speaking"}), (None, {}),
+                             ("speaking", {"demo": "speaking"})):
+            assert (await client.post("/api/voice", json={"session": "demo", "state": state})).status == 200
+            await until(ws, "voices", lambda voices: voices == shown)
+        await until(ws, "voices", lambda voices: not voices)  # its process died
+        assert (await client.post("/api/voice", json={"session": "demo", "state": "loud"})).status == 400
+
+
 async def test_a_hook_that_hangs_up_takes_its_prompt_along(client, status):
     async with client.ws_connect("/ws/events", protocols=WS) as ws:
         async with aiohttp.ClientSession(headers=BEARER) as hook:

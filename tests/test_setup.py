@@ -120,8 +120,11 @@ async def test_speech_falls_back_to_the_system_voice(monkeypatch):
         return True
 
     monkeypatch.setattr(speech, "_run", run)
-    assert await speech.say(config.TTS(url="http://127.0.0.1:9"), "-v hello")
-    assert played == [(speech._SYSTEM_VOICE, "--", "-v hello")]
+    async def report(state):
+        played.append(state)
+
+    assert await speech.say(config.TTS(url="http://127.0.0.1:9"), "-v hello", report)
+    assert played == ["preparing", "speaking", (speech._SYSTEM_VOICE, "--", "-v hello"), None]
 
 
 def test_command_line(monkeypatch, capsys, fake_claude, project):
