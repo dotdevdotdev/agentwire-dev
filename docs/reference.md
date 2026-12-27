@@ -124,19 +124,36 @@ claude mcp add --scope user agentwire -- agentwire mcp
 
 ## Starting at login (macOS)
 
-Save as `~/Library/LaunchAgents/com.agentwire.portal.plist`, with your own paths, then run `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.agentwire.portal.plist`. If you set `TMUX_TMPDIR` in your shell, set it here too, or the portal will look at another tmux server.
+Save as `~/Library/LaunchAgents/com.agentwire.portal.plist`, with your own name in the path, then run `launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.agentwire.portal.plist`. `agentwire`, `claude` and `tmux` must all be on that `PATH`. If you set `TMUX_TMPDIR` in your shell, add it beside `PATH`, or the portal will look at another tmux server.
 
 ```xml
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
   <key>Label</key><string>com.agentwire.portal</string>
+  <key>EnvironmentVariables</key><dict>
+    <key>PATH</key><string>/Users/you/.local/bin:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin</string>
+  </dict>
   <key>ProgramArguments</key><array>
     <string>/bin/zsh</string><string>-lc</string><string>agentwire portal start</string>
   </array>
   <key>RunAtLoad</key><true/>
 </dict></plist>
 ```
+
+### Opening sessions at login
+
+To open sessions too, add a command for each to the last string:
+
+```xml
+<string>agentwire portal start; agentwire new -s tracker -p ~/projects/tracker</string>
+```
+
+- A session that is already open is left alone.
+- This runs once, at login. A session that closes later stays closed until you run its `agentwire new` command again.
+- Each session starts a new conversation. To continue the last one, type `/resume` in it. `--resume tracker` does that at login, but only when exactly one conversation has that name: otherwise Claude Code waits for you to pick one.
+
+On Linux, run the same commands from a systemd user service with `Type=oneshot`, `RemainAfterExit=yes` and `WantedBy=default.target`.
 
 ## When something is wrong
 
