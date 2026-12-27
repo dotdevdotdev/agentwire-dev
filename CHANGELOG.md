@@ -10,13 +10,7 @@ Most of the rest duplicated what Claude Code now does itself, or was not used en
 
 ### Upgrading
 
-This is a new program with an old name. Nothing is migrated.
-
-1. Stop the portal and every service **with the old version**, then install this one.
-2. In `~/.claude/settings.json`, remove the hooks that run `agentwire-permission.sh`, `idle-handler.sh` and `session-start-handler.sh`, and any allow rule for `agentwire`, `tmux` or `git` commands that AgentWire asked you to add.
-3. Remove AgentWire's leftover links in `~/.claude/hooks`, `~/.claude/agents` (`aw-*.md`), `~/.claude/commands` (`handoff.md`) and `~/.claude/skills` (`wiki`), and its `set-hook` lines in tmux.
-4. Run `agentwire hooks install`, then `agentwire doctor`, which lists config keys that no longer mean anything.
-5. If `config.yaml` listed sessions under `services: custom:`, open them [from a login job](docs/reference.md#opening-sessions-at-login) instead.
+This is a new program with an old name, and nothing is migrated. **Follow [Upgrading from 1.x](docs/upgrading.md)**: stop 1.x and remove its hooks, or they fail once their files are gone. It also maps each old command to its replacement and says how to go back.
 
 ### Changed
 
