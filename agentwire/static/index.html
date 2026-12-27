@@ -22,10 +22,10 @@
 <aside id="sidebar" aria-label="Sessions">
   <header>
     <span id="connection" class="dot" role="img" aria-label="Not connected"></span>
-    <span id="count"></span>
-    <button id="new-toggle" type="button" aria-expanded="false" aria-controls="new-form">New</button>
+    <time id="clock"></time>
     <button id="sidebar-pin" type="button" aria-label="Keep the sidebar open" title="Keep the sidebar open">📌</button>
   </header>
+  <button id="new-toggle" type="button" aria-expanded="false" aria-controls="new-form">New session</button>
 
   <form id="new-form" hidden>
     <label>Project <input name="project" list="projects" required autocomplete="off"></label>
@@ -43,8 +43,8 @@
     <button type="submit" class="primary">Start session</button>
   </form>
 
-  <section id="open-terminals" hidden><h2>Open terminals</h2><ul id="open-list"></ul></section>
-  <details open><summary>Sessions</summary><ul id="sessions"></ul></details>
+  <section id="open-terminals" hidden><h2>Open windows</h2><ul id="open-list"></ul></section>
+  <details open><summary>Sessions <span id="count"></span></summary><ul id="sessions"></ul></details>
   <details><summary>Services</summary><ul id="service-list"></ul></details>
   <details open><summary>Display</summary>
     <label for="font-size">Terminal font <output id="font-size-value" for="font-size"></output></label>
@@ -57,12 +57,20 @@
 
 <main>
   <div id="notice" role="alert" hidden><span></span><button type="button" aria-label="Dismiss">×</button></div>
-  <div id="bar">
+  <div id="bar" hidden>
     <span id="title"></span>
     <button id="grid-toggle" type="button" aria-pressed="false" hidden>Side by side</button>
+    <button id="close" type="button" aria-label="Close this terminal" title="Close the terminal; the session keeps running">×</button>
   </div>
   <section id="prompts" aria-label="Permission prompts" aria-live="assertive"></section>
-  <div id="terminals"><p id="empty">Choose a session to open its terminal.</p></div>
+  <div id="terminals"></div>
+  <div id="splash" aria-hidden="true">
+    <img src="/static/splash/tree.png" alt="" class="tree">
+    <img src="/static/splash/telephone.png" alt="" class="telephone">
+    <img src="/static/splash/owl.png" alt="" class="owl">
+    <img src="/static/splash/claw.png" alt="" class="owl">
+    <img src="/static/splash/text.png" alt="" class="text">
+  </div>
 </main>
 
 <dialog id="login">

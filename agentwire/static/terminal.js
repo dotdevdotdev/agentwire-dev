@@ -33,7 +33,7 @@ export class TerminalPane {
       fontFamily: '"FiraMono Nerd Font Mono", Menlo, Monaco, "Courier New", monospace',
       altClickMovesCursor: false,
       macOptionClickForcesSelection: true, // Option+drag selects, past tmux's mouse mode
-      theme: { background: '#000000', foreground: '#e6edf3', cursor: '#00ff66', selectionBackground: '#1f5c38' },
+      theme: { background: '#000000', foreground: '#e6edf3', cursor: '#2ea043', selectionBackground: 'rgba(46, 160, 67, 0.3)' },
     });
     this.fitter = new FitAddon.FitAddon();
     this.term.loadAddon(this.fitter);
