@@ -1,6 +1,6 @@
 ---
 name: brainstorm
-description: Get five independent takes on a decision, plan, name or design (critic, devil's advocate, historian, gut check, conscience) and one merged recommendation. Use when the user says "brainstorm", asks for a council, second opinions or different perspectives, or wants a hard choice challenged before committing.
+description: Get five independent takes on a decision, plan, name or design (critic, devil's advocate, historian, gut check, conscience) and one merged recommendation. Use only when the user types /brainstorm or asks for a council or second opinions. When they just say "brainstorm" or want to talk an idea through, discuss it with them instead.
 ---
 
 <!-- Shipped with AgentWire: `agentwire hooks install` replaces this file. -->
