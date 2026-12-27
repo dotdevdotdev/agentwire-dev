@@ -51,7 +51,7 @@ _COMMAND_ACTIONS = {
     "docker": "run a container command",
     "make": "build the project",
     "tmux": "control terminal sessions",
-    "agentwire": "control agentwire sessions",
+    "agentwire": "control AgentWire sessions",
     "kill": "stop a process",
     "pkill": "stop a process",
     "sed": "edit text",
@@ -173,7 +173,7 @@ def _segment_count(command: str) -> int:
     return len([s for s in _SEGMENT_SPLIT.split(_strip_heredocs(command)) if s.strip()])
 
 
-def _words(name: str) -> str:
+def spoken_name(name: str) -> str:
     """Letters and digits only, separators spoken as spaces."""
     return " ".join(re.findall(r"[A-Za-z0-9]+", name))
 
@@ -186,15 +186,15 @@ def action_phrase(tool_name: str, tool_input: dict) -> str:
         return _FILE_TOOLS[tool_name]
     if tool_name.startswith("mcp__"):
         parts = tool_name.split("__")
-        server = _words(parts[1]) if len(parts) > 1 else ""
+        server = spoken_name(parts[1]) if len(parts) > 1 else ""
         return f"use the {server} integration" if server else "use an integration"
-    name = _words(tool_name)
+    name = spoken_name(tool_name)
     return f"use the {name} tool" if name else "use a tool"
 
 
 def _subject(session: str, data: dict) -> str:
-    where = _words(session) or "unnamed"
-    agent_type = _words(str(data.get("agent_type") or ""))
+    where = spoken_name(session) or "unnamed"
+    agent_type = spoken_name(str(data.get("agent_type") or ""))
     if not agent_type:
         return f"The {where} session"
     return f"A {agent_type} in the {where} session"

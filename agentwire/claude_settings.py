@@ -22,13 +22,14 @@ import tempfile
 from pathlib import Path
 from typing import Any, Callable
 
-from .utils.paths import claude_dir
+from .errors import AgentwireError
+from .paths import claude_dir
 
 BACKUP_SUFFIX = ".agentwire.bak"
 _ATTEMPTS = 2
 
 
-class SettingsError(RuntimeError):
+class SettingsError(AgentwireError):
     """settings.json could not be safely edited; nothing was written."""
 
 
@@ -56,6 +57,10 @@ def _read(path: Path) -> tuple[bytes | None, dict[str, Any]]:
     if not isinstance(parsed, dict):
         raise SettingsError(f"{path} is not a JSON object; left untouched. Fix the file and re-run.")
     return raw, parsed
+
+
+def read() -> dict[str, Any]:
+    return _read(settings_path())[1]
 
 
 def edit_claude_settings(mutate: Callable[[dict[str, Any]], bool]) -> bool:

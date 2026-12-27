@@ -17,25 +17,10 @@ would cut that newer server off instead.
 from __future__ import annotations
 
 import os
-import signal
 import subprocess
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-
-
-def socket_path() -> str:
-    """Path of this user's default tmux server socket.
-
-    Inside tmux, ``$TMUX``'s first field IS the socket. Otherwise tmux's own
-    rule: ``realpath($TMUX_TMPDIR or /tmp)/tmux-<uid>/default`` (``/tmp`` is
-    ``/private/tmp`` on macOS, hence the resolve).
-    """
-    inside = os.environ.get("TMUX", "").split(",")[0]
-    if inside:
-        return inside
-    base = Path(os.environ.get("TMUX_TMPDIR") or "/tmp").resolve()
-    return str(base / f"tmux-{os.getuid()}" / "default")
 
 
 @dataclass(frozen=True)
@@ -94,9 +79,3 @@ def find_orphaned_servers(
             orphans.append(OrphanedServer(pid, path, recoverable=False))
     return orphans
 
-
-def reconnect(server: OrphanedServer) -> None:
-    """Have *server* recreate its socket. Only for a recoverable orphan."""
-    if not server.recoverable:
-        raise ValueError(f"{server.socket} belongs to another server now")
-    os.kill(server.pid, signal.SIGUSR1)
