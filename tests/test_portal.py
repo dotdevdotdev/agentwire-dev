@@ -180,5 +180,15 @@ async def test_closing_the_browser_leaves_the_session(client, fake_claude, proje
     assert not tmux.run("list-clients")
 
 
+async def test_a_closing_terminal_does_not_hold_up_tmux(client, fake_claude, project):
+    await asyncio.to_thread(sessions.new, "demo")
+    async with client.ws_connect("/ws/terminal/demo", protocols=WS) as ws:
+        await ws.receive(timeout=5)
+    started = asyncio.get_running_loop().time()
+    while await asyncio.to_thread(tmux.run, "list-clients"):
+        await asyncio.sleep(0.01)
+    assert asyncio.get_running_loop().time() - started < 0.4  # it was 0.6
+
+
 async def test_the_portal_does_not_stop_itself(client):
     assert (await client.delete("/api/sessions/agentwire-portal")).status == 400

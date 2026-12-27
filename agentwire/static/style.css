@@ -68,7 +68,6 @@ button.danger { background: var(--destructive); border-color: var(--destructive)
   font-size: 16px;
   line-height: 1;
   opacity: 0.5;
-  transition: left 180ms ease;
 }
 #sidebar-tab:hover { opacity: 1; background: var(--hover); }
 .sidebar-open #sidebar-tab { left: var(--sidebar-width); opacity: 0.7; }
@@ -84,9 +83,10 @@ button.danger { background: var(--destructive); border-color: var(--destructive)
   background: var(--surface);
   border-right: 1px solid var(--border);
   translate: -100% 0;
-  transition: translate 180ms ease;
   scrollbar-width: thin;
 }
+.ready #sidebar-tab { transition: left 180ms ease; }
+.ready #sidebar { transition: translate 180ms ease; }
 .sidebar-open #sidebar { translate: 0 0; }
 .sidebar-pinned { --sidebar-width: min(400px, 45vw); }
 .sidebar-pinned.sidebar-open { padding-left: var(--sidebar-width); }
