@@ -2,21 +2,18 @@
 
 This project publishes the CLI and web app to PyPI as `agentwire-dev`. Packaging uses Hatchling via `pyproject.toml`.
 
-Every release does **both** a PyPI publish and a GitHub release. The **GitHub release is the changelog** — there is no `CHANGELOG.md`; release notes are built from the commits since the last tag (step 5).
-
-## Pre-release checklist
-
+Every release does both a PyPI publish and a GitHub release, with the notes from [CHANGELOG.md](CHANGELOG.md).
 
 ## Steps
 
 ### 1. Bump version
 
-Edit `agentwire/__init__.py` and update `__version__`.
+Edit `agentwire/__init__.py` and update `__version__`. Add the version to `CHANGELOG.md`.
 
 ### 2. Commit and push
 
 ```bash
-git add agentwire/__init__.py
+git add agentwire/__init__.py CHANGELOG.md
 git commit -m "chore: bump version to {VERSION}"
 git push
 ```
@@ -29,10 +26,10 @@ uv build
 
 Produces `dist/agentwire_dev-{VERSION}-py3-none-any.whl` and `dist/agentwire_dev-{VERSION}.tar.gz`.
 
-Optional sanity check — confirm `agentwire/templates/` and `agentwire/static/` are bundled:
+Optional sanity check — confirm the page, roles and skill are bundled:
 
 ```bash
-unzip -l dist/agentwire_dev-{VERSION}-py3-none-any.whl | grep -E "templates/|static/"
+unzip -l dist/agentwire_dev-{VERSION}-py3-none-any.whl | grep -E "static/|roles/|skills/"
 ```
 
 ### 4. Publish to PyPI
@@ -48,21 +45,10 @@ uv publish --token "$(grep '^PYPI_TOKEN=' ~/.agentwire/.env | cut -d= -f2-)" dis
 
 ### 5. Create GitHub release
 
-`gh release create` auto-creates the git tag — no separate `git tag` call needed. Build the changelog from commits since the last release:
+`gh release create` creates the git tag too.
 
 ```bash
-git log --oneline v{LAST_VERSION}..HEAD
-```
-
-```bash
-gh release create v{VERSION} --title "v{VERSION}" --notes "## Highlights
-- ...
-
-## New Features
-- ...
-
-## Fixes
-- ...
+gh release create v{VERSION} --title "v{VERSION}" --notes "{the CHANGELOG.md section}
 
 Built by [dotdev.dev](https://dotdev.dev)"
 ```

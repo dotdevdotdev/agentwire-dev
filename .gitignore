@@ -40,28 +40,14 @@ Thumbs.db
 .env
 .env.*
 
-# Voice clones (user-specific, not distributed)
-# Note: /voices/ ignores root only; agentwire/voices/ contains bundled synthetic voices
-/voices/
-
-.agentwire.yml
-.agentwire.tasks.yml
-.agentwire.tasks.proposed.yml
-
+# Worktrees made by Claude Code
+.claude/worktrees/
 
 # Test outputs
-test_*.wav
-test_output*.wav
 .agentwire/
 .coverage
 .coverage.*
 htmlcov/
-
-# pytest-textual-snapshot diff page (regenerated each run)
-snapshot_report.html
-
-# Node
-node_modules/
 
 # Private security-audit findings (never publish — see SECURITY.md)
 /security-audit/

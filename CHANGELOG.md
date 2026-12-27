@@ -1,0 +1,54 @@
+# Changelog
+
+Earlier versions are described in the [GitHub releases](https://github.com/dotdevdotdev/agentwire-dev/releases).
+
+## 2.0.0
+
+AgentWire is now small. It starts, lists, reads, types into and stops Claude Code sessions, each in its own tmux session; shows them live in a portal on your own machine; tidies git worktrees; and speaks when a session needs you.
+
+Most of the rest duplicated what Claude Code now does itself, or was not used enough to justify what every session paid for it. A normal session used to start with about 4,700 tokens of AgentWire text; now it is about 450.
+
+### Upgrading
+
+This is a new program with an old name. Nothing is migrated.
+
+1. Stop the portal and every service **with the old version**, then install this one.
+2. In `~/.claude/settings.json`, remove the hooks that run `agentwire-permission.sh`, `idle-handler.sh` and `session-start-handler.sh`, and any allow rule for `agentwire`, `tmux` or `git` commands that AgentWire asked you to add.
+3. Remove AgentWire's leftover links in `~/.claude/hooks`, `~/.claude/agents` (`aw-*.md`), `~/.claude/commands` (`handoff.md`) and `~/.claude/skills` (`wiki`), and its `set-hook` lines in tmux.
+4. Run `agentwire hooks install`, then `agentwire doctor`, which lists config keys that no longer mean anything.
+
+### Changed
+
+- **Sessions start in auto mode.** Bypass is gone: no option, default, service or role starts a session with permission checks off. The other choice is `prompted`.
+- **No pre-approved commands.** Sessions no longer start with `Bash(agentwire *)`, `Bash(git *)` and `Bash(tmux *)` allowed.
+- **The portal listens on `127.0.0.1` only**, always asks for its token, and uses plain HTTP. `server.host` and the certificate settings are gone.
+- **The permission hook works.** Its replies were in a format Claude Code rejects, and it could hang for 5 minutes. Approving in the portal now works, the terminal shows the same prompt meanwhile, and no answer leaves the decision to the terminal.
+- **Worktrees are made by Claude Code** (`--worktree`), in `<repo>/.claude/worktrees/`. `agentwire worktree` now only lists and tidies.
+- `send` refuses to type over a draft or into a dialog.
+- One `worker` and one `orchestrator` role replace all the others. They teach reporting with Claude Code's own messages between sessions.
+- Alerts always play on the machine itself.
+- `agentwire new` keeps its basic options. `--type`, `--roles`, `--created-by` and the rest are gone.
+
+### Added
+
+- `/brainstorm`: five subagents give independent takes on a decision, merged into one recommendation. It replaces the council.
+- `agentwire portal open` opens the portal already signed in.
+- `AGENTWIRE_HOME` runs a second, separate copy.
+
+### Removed
+
+| Removed | Why |
+|---|---|
+| `msg`, `notify`, notify-parent, dead letters, the watchdog, prompt routing, cohorts | Claude Code sessions message each other |
+| Notifications agent, email, SMS, web push, channels | A spoken alert and the portal cover it |
+| Scheduler, `ensure`, tasks, locks, usage-limit recovery | Claude Code schedules work itself |
+| Council, briefing mode, `fleet` | `/brainstorm`, subagents and `agentwire list` |
+| Worker panes (`spawn`, `split`, `--pane`) | Subagents, or a session of its own |
+| Machines, tunnels, LAN access, certificates, device pairing | The portal is for this machine |
+| Speech-to-text, dictation, `listen`, `transcribe` | Claude Code has dictation |
+| Wiki, handoff, history, scratchpad, `fetch`, Chrome tab tracking | Outside the job; Claude Code covers most of it |
+| Portal windows, collage, topology, command palette, artifacts, mobile layout | A session list and terminals do the job |
+| Role library, `soul.md`, per-project `.agentwire.yml`, `aw-*` subagents | Two short roles; Claude Code has project settings |
+| In-tree GPU voice server and voice cloning | Run any server and set `tts.url` |
+| `init`, `dev`, `rebuild`, `uninstall` | `uv tool` and `agentwire hooks` |
+| Every MCP tool except six | They belonged to the features above |
