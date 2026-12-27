@@ -122,20 +122,19 @@ def _checkout_from(repo: Path, name: str, base: str) -> Path:
 
 
 def new(name: str, *, path: str | None = None, options: LaunchOptions | None = None,
-        worktree: str | None = None, base: str | None = None, resume: str | None = None,
+        base: str | None = None, resume: str | None = None,
         first_message: str | None = None, force: bool = False,
         allow_shared_dir: bool = False, wait: float = 20) -> dict:
-    """Start a session. ``project/branch`` names start in a worktree of that project."""
+    """Start a session. One named ``project/branch`` works in that worktree of the project."""
     config = config_module.load()
     options = options or LaunchOptions(posture=config.session.default_posture)
     name = tmux.safe_name(name.strip())
     if not name or name.startswith(("-", "=")):
         raise AgentwireError(f"'{name}' is not a usable session name")
 
-    project, _, branch = name.partition("/")
-    worktree = worktree or branch or None
+    project, _, worktree = name.partition("/")
     if base and not worktree:
-        raise AgentwireError("--base needs a worktree: name the session project/branch or add --worktree")
+        raise AgentwireError("--base needs a worktree: name the session project/branch")
     cwd = Path(path).expanduser().resolve() if path else config.projects.path / project
     if not cwd.is_dir():
         raise AgentwireError(f"no such directory: {cwd}")
@@ -149,17 +148,17 @@ def new(name: str, *, path: str | None = None, options: LaunchOptions | None = N
         if sharing:
             raise AgentwireError(
                 f"{', '.join(sharing)} already runs in {cwd}, and two sessions there would edit the "
-                "same files. Use --worktree NAME, or --allow-shared-dir."
+                "same files. Name the session project/branch for a worktree, or pass --allow-shared-dir."
             )
     if running:
         kill(name)
     if base:
-        cwd, worktree = _checkout_from(cwd, worktree, base), None
+        cwd, worktree = _checkout_from(cwd, worktree, base), ""
 
     _launch(name, cwd, claude_command(name, options, worktree=worktree, resume=resume,
                                       first_message=first_message))
     tmux.run("set-option", "-t", f"={name}:", _OPTION, json.dumps(asdict(options)), check=False)
-    return {"session": name, "path": str(cwd), "worktree": worktree or base and str(cwd),
+    return {"session": name, "path": str(cwd),
             **asdict(options), "state": _await_start(name, wait)}
 
 

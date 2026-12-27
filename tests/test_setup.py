@@ -6,7 +6,17 @@ import pytest
 from aiohttp.test_utils import TestClient, TestServer
 
 from agentwire import __main__ as cli
-from agentwire import client, config, doctor, installer, paths, services, speech
+from agentwire import (
+    client,
+    config,
+    doctor,
+    installer,
+    mcp_server,
+    paths,
+    services,
+    sessions,
+    speech,
+)
 from agentwire.errors import AgentwireError
 from agentwire.tts import server as tts_server
 
@@ -145,10 +155,19 @@ def test_doctor(monkeypatch, fake_claude, configure):
     assert "tmux is installed" not in failed
 
 
-async def test_mcp_tools():
-    from agentwire.mcp_server import server
+def test_every_way_in_names_worktrees_alike(monkeypatch, fake_claude, project):
+    """project/branch means a worktree from the command line and MCP (the portal: test_portal)."""
+    called = []
+    monkeypatch.setattr(sessions, "new", lambda name, **options: called.append((name, options["base"])) or {
+        "session": name, "path": "", "state": "ready"})
+    monkeypatch.setattr("sys.argv", ["agentwire", "new", "-s", "demo/fix", "--base", "main"])
+    assert cli.main() == 0
+    mcp_server.session_create("demo/fix", base="main")
+    assert called == [("demo/fix", "main")] * 2
 
-    names = {tool.name for tool in await server.list_tools()}
+
+async def test_mcp_tools():
+    names = {tool.name for tool in await mcp_server.server.list_tools()}
     assert names == {"session_create", "sessions_list", "session_output", "session_send",
                      "session_kill", "say"}
 

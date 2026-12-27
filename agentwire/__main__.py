@@ -48,7 +48,7 @@ def _table(rows: list[tuple[str, ...]]) -> str:
 def cmd_new(args: argparse.Namespace) -> None:
     posture = args.posture or config_module.load().session.default_posture
     result = sessions.new(
-        args.session, path=args.path, worktree=args.worktree, base=args.base, resume=args.resume,
+        args.session, path=args.path, base=args.base, resume=args.resume,
         first_message=args.first_message, force=args.force, allow_shared_dir=args.allow_shared_dir,
         options=sessions.LaunchOptions(posture, args.role, args.model, args.effort),
     )
@@ -147,7 +147,7 @@ def cmd_portal(args: argparse.Namespace) -> int:
     if args.action in ("stop", "restart"):
         print("Portal stopped." if services.stop(session) else "Portal was not running.")
     if args.action in ("start", "restart"):
-        started = services.start(session, "portal", "serve", dev=args.dev)
+        started = services.start(session, "portal", "serve")
         if not services.wait_healthy(client.portal_url(config)):
             raise AgentwireError(f"the portal did not come up; look with `agentwire output -s {session}`")
         print(f"Portal {'running' if started else 'already running'} on {url}")
@@ -222,25 +222,24 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("--version", action="version", version=f"agentwire {__version__}")
     commands = parser.add_subparsers(dest="command", required=True, metavar="COMMAND")
 
-    def add(name: str, handler, text: str, *, session: bool = False, as_json: bool = True, to=commands):
+    def add(name: str, handler, text: str, *, session: str = "", as_json: bool = True, to=commands):
         command = to.add_parser(name, help=text, description=text)
         command.set_defaults(handler=handler)
         if session:
-            command.add_argument("-s", "--session", required=True, help="session name")
+            command.add_argument("-s", "--session", required=True, help=session)
         if as_json:
             command.add_argument("--json", action="store_true", help="print JSON")
         return command
 
-    new = add("new", cmd_new, "Start a Claude Code session in tmux", session=True)
+    new = add("new", cmd_new, "Start a Claude Code session in tmux",
+              session="session name; project/branch works in a git worktree of the project")
     new.add_argument("-p", "--path", help="directory (default: the project of that name)")
     new.add_argument("-f", "--force", action="store_true", help="replace a session of the same name")
     new.add_argument("--posture", choices=config_module.POSTURES,
                      help="auto: Claude Code's safety check decides; prompted: it asks you")
     new.add_argument("--role", choices=sessions.ROLES, default="worker")
     new.add_argument("--first-message", metavar="TEXT", help="what Claude starts working on")
-    new.add_argument("--worktree", metavar="NAME",
-                     help="work in a git worktree (also: name the session project/branch)")
-    new.add_argument("--base", metavar="BRANCH", help="branch the new worktree starts from")
+    new.add_argument("--base", metavar="BRANCH", help="with a project/branch name: the branch its new worktree starts from")
     new.add_argument("--allow-shared-dir", action="store_true",
                      help="start even if another session works in that directory")
     new.add_argument("--resume", metavar="ID", help="continue an earlier conversation")
@@ -249,14 +248,14 @@ def build_parser() -> argparse.ArgumentParser:
 
     add("list", cmd_list, "List sessions").add_argument(
         "--sessions", action="store_true", help="leave out agentwire's own services")
-    add("output", cmd_output, "Read what a session shows", session=True).add_argument(
+    add("output", cmd_output, "Read what a session shows", session="session name").add_argument(
         "-n", "--lines", type=int, default=50)
-    send = add("send", cmd_send, "Type a message into a session and submit it", session=True)
+    send = add("send", cmd_send, "Type a message into a session and submit it", session="session name")
     send.add_argument("prompt", nargs="*")
     send.add_argument("--keys", nargs="+", metavar="KEY", help="press tmux keys instead, e.g. Enter")
-    add("kill", cmd_kill, "Stop a session", session=True).add_argument(
+    add("kill", cmd_kill, "Stop a session", session="session name").add_argument(
         "-f", "--force", action="store_true", help="don't let Claude exit cleanly first")
-    add("restart", cmd_restart, "Restart a session on the same conversation", session=True)
+    add("restart", cmd_restart, "Restart a session on the same conversation", session="session name")
 
     tree = commands.add_parser("worktree", help="List and tidy git worktrees")
     actions = tree.add_subparsers(dest="action", required=True)
@@ -269,7 +268,6 @@ def build_parser() -> argparse.ArgumentParser:
 
     portal = add("portal", cmd_portal, "The browser portal, on this machine only", as_json=False)
     portal.add_argument("action", choices=("start", "stop", "restart", "status", "open", "token", "serve"))
-    portal.add_argument("--dev", action="store_true", help="run from this source checkout")
     portal.add_argument("--rotate", action="store_true", help="with token: replace it")
 
     voice = add("voice", cmd_voice, "The voice that speaks alerts", as_json=False)

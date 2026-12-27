@@ -10,7 +10,6 @@ from pathlib import Path
 import requests
 
 from . import paths, tmux
-from .errors import AgentwireError
 
 
 def environment() -> list[str]:
@@ -26,18 +25,12 @@ def healthy(url: str) -> bool:
         return False
 
 
-def start(session: str, *args: str, dev: bool = False) -> bool:
+def start(session: str, *args: str) -> bool:
     """Run ``agentwire <args>`` in tmux session *session*. False if it already exists."""
     if tmux.exists(session):
         return False
-    command = [paths.cli()]
-    if dev:
-        checkout = Path.cwd()
-        if not (checkout / "agentwire" / "__main__.py").is_file():
-            raise AgentwireError("--dev runs from source: start it inside the agentwire checkout")
-        command = ["uv", "run", "--project", str(checkout), "agentwire"]
     tmux.run("new-session", "-d", "-s", session, "-c", str(Path.home()), *environment(),
-             shlex.join([*command, *args]))
+             shlex.join([paths.cli(), *args]))
     return True
 
 

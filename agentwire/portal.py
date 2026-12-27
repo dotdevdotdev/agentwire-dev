@@ -140,7 +140,7 @@ class Portal:
             raise AgentwireError("unknown posture or role")
         result = await asyncio.to_thread(
             sessions.new, text.get("name") or project,
-            path=str(config.projects.path / project), worktree=text.get("worktree"),
+            path=str(config.projects.path / project),
             first_message=text.get("first_message"),
             options=sessions.LaunchOptions(posture=posture, role=role),
         )

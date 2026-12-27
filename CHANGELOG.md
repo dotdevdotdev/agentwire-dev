@@ -23,7 +23,7 @@ This is a new program with an old name. Nothing is migrated.
 - **No pre-approved commands.** Sessions no longer start with `Bash(agentwire *)`, `Bash(git *)` and `Bash(tmux *)` allowed.
 - **The portal listens on `127.0.0.1` only**, always asks for its token, and uses plain HTTP. `server.host` and the certificate settings are gone.
 - **The permission hook works.** Its replies were in a format Claude Code rejects, and it could hang for 5 minutes. Approving in the portal now works, the terminal shows the same prompt meanwhile, and no answer leaves the decision to the terminal.
-- **Worktrees are made by Claude Code** (`--worktree`), in `<repo>/.claude/worktrees/`. `agentwire worktree` now only lists and tidies.
+- **Worktrees are made by Claude Code** in `<repo>/.claude/worktrees/`. Name a session `project/branch` to get one; `--base` still picks the starting branch. `agentwire worktree` now only lists and tidies.
 - `send` refuses to type over a draft or into a dialog.
 - One `worker` and one `orchestrator` role replace all the others. They teach reporting with Claude Code's own messages between sessions.
 - Alerts always play on the machine itself.
@@ -51,5 +51,5 @@ This is a new program with an old name. Nothing is migrated.
 | Role library, `soul.md`, per-project `.agentwire.yml`, `aw-*` subagents | Two short roles; Claude Code has project settings |
 | In-tree GPU voice server and voice cloning | Run any server and set `tts.url` |
 | Everything for `damage-control-dev`: its `agentwire` rules pack is no longer used, and the docs no longer suggest it | Claude Code's auto mode reviews each action |
-| `init`, `dev`, `rebuild`, `uninstall` | `uv tool` and `agentwire hooks` |
+| `init`, `dev`, `rebuild`, `uninstall`, `portal --dev` | `uv tool` and `agentwire hooks` |
 | Every MCP tool except six | They belonged to the features above |

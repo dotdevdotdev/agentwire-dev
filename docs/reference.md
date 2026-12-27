@@ -30,9 +30,9 @@ After changing `alerts.permission_wait`, run `agentwire hooks install` again: Cl
 
 ## Sessions
 
-`agentwire new` runs `claude` inside a detached tmux session with Claude Code's own flags: `--name`, `--permission-mode`, and `--worktree`, `--resume`, `--model` or `--effort` when asked. A short role text goes in with `--append-system-prompt`.
+`agentwire new` runs `claude` inside a detached tmux session with Claude Code's own flags: `--name`, `--permission-mode`, and `--worktree` for a `project/branch` name, `--resume`, `--model` or `--effort` when asked. A short role text goes in with `--append-system-prompt`.
 
-- **Names.** `-s shop` starts in `~/projects/shop` unless `-p` says otherwise. `-s shop/fix` starts in the worktree `fix` of `shop`; `--worktree NAME` does the same under any session name.
+- **Names.** `-s shop` starts in `~/projects/shop` unless `-p` says otherwise. `-s shop/fix` starts in the worktree `fix` of `shop`, with the same options from the command line, the portal and MCP. With `-p`, the part before the slash is only a label.
 - **Worktrees** are made by Claude Code, in `<repo>/.claude/worktrees/`, on a branch called `worktree-<name>`. With `--base BRANCH`, AgentWire makes it instead, on a branch called `<name>`.
 - **Shared folders.** A second session in a folder where Claude is already running is refused unless you pass `--allow-shared-dir`.
 - **Roles.** `--role worker` (default), `orchestrator` or `none`. The texts are in `agentwire/roles/`.

@@ -1,4 +1,5 @@
 import asyncio
+import json
 
 import aiohttp
 import pytest
@@ -130,6 +131,8 @@ async def test_start_type_and_stop_from_the_browser(client, fake_claude, project
         bad = await client.post("/api/sessions", json={"project": "../secrets"})
         assert bad.status == 400 and "choose a project" in (await bad.json())["error"]
         started = await client.post("/api/sessions", json={"project": "demo", "posture": "", "name": "a/b"})
+        [report] = [json.loads(f.read_text()) for f in fake_claude.glob("*.json")]
+        assert report["argv"][report["argv"].index("--worktree") + 1] == "b"
         assert (await started.json())["posture"] == "auto"
         await until(events, "sessions", lambda rows: [r["name"] for r in rows] == ["a/b"])
 

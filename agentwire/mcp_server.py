@@ -21,7 +21,10 @@ def session_create(
     role: Literal["worker", "orchestrator", "none"] = "worker",
     base: str | None = None,
 ) -> dict:
-    """Start a Claude Code session in its own tmux session. Name it project/branch for a worktree."""
+    """Start a Claude Code session in its own tmux session.
+
+    Named project/branch, it works in that git worktree of the project, new from
+    the default branch or from `base`."""
     posture = posture or config_module.load().session.default_posture
     return sessions.new(session, path=path, first_message=first_message, base=base,
                         options=sessions.LaunchOptions(posture=posture, role=role))

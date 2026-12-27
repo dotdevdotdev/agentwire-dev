@@ -1,4 +1,5 @@
 import json
+import subprocess
 
 import pytest
 
@@ -87,6 +88,18 @@ def test_worktree_names(fake_claude, project):
     assert tmux.exists("demo/fix_it")
     command = argv(fake_claude, "demo/fix_it")
     assert command[command.index("--worktree") + 1] == "fix_it"
+    sessions.kill("demo/fix_it")
+
+    # Claude cannot branch from a chosen base, so agentwire makes that worktree.
+    git = ["git", "-C", str(project), "-c", "user.name=t", "-c", "user.email=t@example.com"]
+    subprocess.run(["git", "init", "-q", "-b", "main", str(project)], check=True)
+    subprocess.run([*git, "commit", "-q", "--allow-empty", "-m", "first"], check=True)
+    started = sessions.new("demo/feature/a", base="main")
+    assert started["path"] == str(project / ".claude/worktrees/feature+a")
+    assert "--worktree" not in argv(fake_claude, "demo/feature/a")
+    branch = subprocess.run(["git", "-C", started["path"], "branch", "--show-current"],
+                            capture_output=True, text=True).stdout.strip()
+    assert branch == "feature/a"
     with pytest.raises(AgentwireError, match="--base needs a worktree"):
         sessions.new("demo", base="main")
 
