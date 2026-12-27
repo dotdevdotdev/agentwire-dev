@@ -73,7 +73,7 @@ A worktree is finished when it has no uncommitted or untracked files, no session
 claude mcp add --scope user agentwire -- agentwire mcp
 ```
 
-`/brainstorm` asks five subagents for independent takes on a decision and merges them into one recommendation.
+`/brainstorm` asks five subagents for independent takes on a decision and merges them into one recommendation. Asking for a "council" or "second opinions" starts it too; the word "brainstorm" alone does not.
 
 ## Starting at login (macOS)
 
