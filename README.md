@@ -25,6 +25,8 @@ agentwire portal open
 agentwire doctor
 ```
 
+Coming from 1.x? 2.0 is much smaller and migrates nothing: follow [Upgrading from 1.x](https://github.com/dotdevdotdev/agentwire-dev/blob/main/docs/upgrading.md).
+
 ## Use
 
 ```bash
@@ -45,14 +47,14 @@ Sessions run in Claude Code's auto mode, where its safety check reviews each act
 
 `send` types only into an empty input box. It refuses when a dialog is open or someone has a draft there.
 
-Every option is in `agentwire <command> --help`. The reference is [docs/reference.md](docs/reference.md).
+Every option is in `agentwire <command> --help`. The reference is [docs/reference.md](https://github.com/dotdevdotdev/agentwire-dev/blob/main/docs/reference.md).
 
-To run Claude Code on a schedule, see [Scheduled jobs](docs/reference.md#scheduled-jobs).
+To run Claude Code on a schedule, see [Scheduled jobs](https://github.com/dotdevdotdev/agentwire-dev/blob/main/docs/reference.md#scheduled-jobs).
 
 ## Reaching the portal
 
-The portal listens on `127.0.0.1` only, and needs a token even there. `agentwire portal open` passes the token to your browser. See [SECURITY.md](SECURITY.md).
+The portal listens on `127.0.0.1` only, and needs a token even there. `agentwire portal open` passes the token to your browser. See [SECURITY.md](https://github.com/dotdevdotdev/agentwire-dev/blob/main/SECURITY.md).
 
 ## License
 
-[Apache 2.0](LICENSE). To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
+[Apache 2.0](https://github.com/dotdevdotdev/agentwire-dev/blob/main/LICENSE). To contribute, see [CONTRIBUTING.md](https://github.com/dotdevdotdev/agentwire-dev/blob/main/CONTRIBUTING.md).

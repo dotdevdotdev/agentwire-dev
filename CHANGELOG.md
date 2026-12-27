@@ -10,12 +10,7 @@ Most of the rest duplicated what Claude Code now does itself, or was not used en
 
 ### Upgrading
 
-This is a new program with an old name. Nothing is migrated.
-
-1. Stop the portal and every service **with the old version**, then install this one.
-2. In `~/.claude/settings.json`, remove the hooks that run `agentwire-permission.sh`, `idle-handler.sh` and `session-start-handler.sh`, and any allow rule for `agentwire`, `tmux` or `git` commands that AgentWire asked you to add.
-3. Remove AgentWire's leftover links in `~/.claude/hooks`, `~/.claude/agents` (`aw-*.md`), `~/.claude/commands` (`handoff.md`) and `~/.claude/skills` (`wiki`), and its `set-hook` lines in tmux.
-4. Run `agentwire hooks install`, then `agentwire doctor`, which lists config keys that no longer mean anything.
+This is a new program with an old name, and nothing is migrated. **Follow [Upgrading from 1.x](docs/upgrading.md)**: stop 1.x and remove its hooks, or they fail once their files are gone. It also maps each old command to its replacement and says how to go back.
 
 ### Changed
 
@@ -42,6 +37,7 @@ This is a new program with an old name. Nothing is migrated.
 | `msg`, `notify`, notify-parent, dead letters, the watchdog, prompt routing, cohorts | Claude Code sessions message each other |
 | Notifications agent, email, SMS, web push, channels | A spoken alert and the portal cover it |
 | Scheduler, `ensure`, tasks, locks, usage-limit recovery | launchd or a systemd timer can run `claude -p`: see [Scheduled jobs](docs/reference.md#scheduled-jobs) |
+| `services:` in `config.yaml`: sessions the portal opened and reopened | A login job can open them; nothing reopens one that closes. See [Opening sessions at login](docs/reference.md#opening-sessions-at-login) |
 | Council, briefing mode, `fleet` | `/brainstorm`, subagents and `agentwire list` |
 | Worker panes (`spawn`, `split`, `--pane`) | Subagents, or a session of its own |
 | Machines, tunnels, LAN access, certificates, device pairing | The portal is for this machine |
