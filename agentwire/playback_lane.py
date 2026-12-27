@@ -29,6 +29,8 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import AsyncIterator, Callable, Iterator
 
+from . import paths
+
 MAX_BACKLOG_S = 20.0
 WORDS_PER_S = 2.5
 POLL_S = 0.05
@@ -50,7 +52,7 @@ def _pid_alive(pid: int) -> bool:
 
 
 def default_dir() -> Path:
-    return Path.home() / ".agentwire" / "voice" / "lane"
+    return paths.home() / "lane"
 
 
 @dataclass

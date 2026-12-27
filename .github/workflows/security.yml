@@ -1,10 +1,8 @@
 # Security CI.
 #
 # Two independent signals:
-#   1. bandit         — static scan tuned to a meaningful green gate. Intentional
-#                       `shell=True` / localhost `verify=False` sites are skipped in
-#                       pyproject [tool.bandit]; the step fails only on NEW
-#                       high-severity high-confidence findings.
+#   1. bandit         — static scan; fails only on high-severity high-confidence
+#                       findings (tuned in pyproject [tool.bandit]).
 #   2. pip-audit      — known-vuln scan over the resolved dependency set, on PRs
 #                       and a weekly cron.
 name: security
@@ -26,10 +24,6 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
-      # Meaningful green gate: tuned config (pyproject [tool.bandit]) skips the
-      # intentional-by-design test-IDs (subprocess/shell, localhost verify=False,
-      # asserts), and we fail only on high-severity high-confidence findings.
-      # Green on the clean tree today; red only on NEW genuinely-dangerous code.
       - name: Run bandit
         run: uvx bandit==1.9.4 -c pyproject.toml -r agentwire --severity-level high --confidence-level high
 
@@ -39,7 +33,7 @@ jobs:
     # Advisory, not a merge gate: hard-blocking every PR on transitive CVEs is
     # noise. Keep it running on PRs + the weekly cron for visibility. Direct portal-facing
     # deps are bumped explicitly in pyproject; transitive fixes land via lock
-    # bumps. See docs/wiki/security/pip-audit.md for the residual-CVE rationale.
+    # bumps.
     continue-on-error: true
     # The weekly cron opens/updates the tracking issue, which the DEFAULT token
     # does not necessarily allow — a repo set to read-only default permissions
@@ -57,40 +51,15 @@ jobs:
         uses: astral-sh/setup-uv@v5
         with:
           python-version: "3.12"
-      # PR/push audit is scoped to RUNTIME deps only (--no-dev, no optional
-      # extras) so the signal tracks what the default install actually ships.
-      # The heavy torch/onnxruntime+gradio chain lives behind the tts/stt
-      # extras and is covered by the full audit on the weekly cron below.
+      # What an install ships; the dev extra is covered by the weekly run below.
       - name: Export runtime (default) dependencies
         run: uv export --no-emit-project --no-dev --format requirements-txt -o requirements.txt
-      # Residual starlette CVEs are un-bumpable: starlette is transitive via mcp
-      # and the fixes require starlette >=1.0, but the tts extra (gradio ->
-      # chatterbox-tts) caps starlette <1.0 in the universal resolution. agentwire
-      # speaks MCP over stdio and serves the portal with aiohttp, so starlette's
-      # HTTP request-handling CVEs are not on a reachable path. Documented +
-      # ignored here so the advisory signal stays meaningful; revisit when mcp /
-      # chatterbox-tts relax the ceiling. See docs/wiki/security/pip-audit.md.
-      # PYSEC-2026-3483 is the deprecated WebSocket SERVER transport
-      # (mcp.server.websocket) missing Host/Origin validation. agentwire runs
-      # its MCP server on stdio (mcp_server.py: mcp.run(transport="stdio")) and
-      # never imports that module, so it is not on a reachable path. Its fix
-      # needs mcp>=1.28.1, which pulls pydantic 2.13 and cascades the tts
-      # extra's whole chain (torch 2.6 -> 2.13 plus the CUDA stack, 32 packages)
-      # — a bad trade against an unreachable advisory. 1.27.2 clears the other
-      # two mcp advisories at a one-package diff. Revisit when the torch bump is
-      # wanted on its own merits. See docs/wiki/security/pip-audit.md.
       - name: Audit runtime dependencies
         id: audit
         continue-on-error: true
         run: >
           uvx pip-audit==2.10.1 -r requirements.txt
           --format json --output audit-runtime.json
-          --ignore-vuln PYSEC-2026-161
-          --ignore-vuln CVE-2026-48818
-          --ignore-vuln CVE-2026-48817
-          --ignore-vuln CVE-2026-54283
-          --ignore-vuln CVE-2026-54282
-          --ignore-vuln PYSEC-2026-3483
       # The job stays advisory (continue-on-error above), but its RESULT is no
       # longer invisible: this prints ::warning:: annotations, which GitHub
       # renders on the run and PR checks views without anyone opening the job
@@ -99,16 +68,14 @@ jobs:
       # — the exact shape of #900, where a red audit rendered as green.
       # --min-packages is a coverage floor, not a version assertion: zero
       # advisories over zero packages is not a clean bill of health. The
-      # runtime export is ~124 packages, so anything under 50 means the export
+      # runtime export is about 80 packages, so anything under 40 means the export
       # produced nothing to audit and the run is reported UNKNOWN, not clean.
       - name: Report advisories (never blocks)
         if: always()
         run: >
           uv run --no-project python scripts/pip_audit_report.py
-          audit-runtime.json --scope runtime --min-packages 50
-      # Full audit including optional extras (tts/stt: torch, onnxruntime,
-      # gradio, ...). Weekly only and never ignore-filtered — surfaces the full
-      # backlog for review without blocking or spamming every PR.
+          audit-runtime.json --scope runtime --min-packages 40
+      # Weekly, with the dev extra.
       - name: Export all dependencies (incl. optional extras)
         if: github.event_name == 'schedule'
         run: uv export --no-emit-project --all-extras --format requirements-txt -o requirements-all.txt
@@ -125,7 +92,7 @@ jobs:
           AUDIT_RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           uv run --no-project python scripts/pip_audit_report.py audit-all.json \
-            --scope "all extras" --min-packages 100 --issue-body issue-body.md
+            --scope "all extras" --min-packages 40 --issue-body issue-body.md
           # ONE issue, reused. Annotations and summaries belong to a run nobody
           # revisits; an issue is what actually stops advisories accumulating
           # unseen — which is how #900 reached eight.

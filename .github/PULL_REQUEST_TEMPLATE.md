@@ -4,7 +4,7 @@ Thanks for contributing to AgentWire!
 Before submitting, please make sure:
 
 1. You've read the CONTRIBUTING guide: https://github.com/dotdevdotdev/agentwire-dev/blob/main/CONTRIBUTING.md
-2. You've run `uvx ruff check agentwire/` with no errors
+2. `uv run ruff check .` and `uv run pytest` pass
 3. You've tested your changes locally
 4. For bug fixes: include a test that would have caught the bug
 5. For new features: include tests and update docs if needed

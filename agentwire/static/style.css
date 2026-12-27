@@ -1,0 +1,120 @@
+:root {
+  color-scheme: dark;
+  --background: #000;
+  --surface: #111413;
+  --raised: #1b201e;
+  --border: #2b322f;
+  --foreground: #e2e8f0;
+  --muted: #94a3b8;
+  --primary: #00ff66;
+  --primary-foreground: #00210d;
+  --busy: #00bfff;
+  --warning: #fbbf24;
+  --destructive: #ff5449;
+  --radius: 6px;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  display: flex;
+  height: 100dvh;
+  margin: 0;
+  background: var(--background);
+  color: var(--foreground);
+  font: 14px/1.45 system-ui, sans-serif;
+}
+
+button, input, select, textarea {
+  font: inherit;
+  color: inherit;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 5px 10px;
+}
+button { cursor: pointer; }
+button:hover { border-color: var(--muted); }
+button[aria-pressed="true"], button.primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+button.danger { background: var(--destructive); border-color: var(--destructive); color: var(--background); }
+:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; }
+
+#sidebar {
+  flex: 0 0 250px;
+  overflow-y: auto;
+  padding: 10px;
+  background: var(--surface);
+  border-right: 1px solid var(--border);
+}
+#sidebar header { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
+#sidebar h1 { flex: 1; margin: 0; font-size: 15px; }
+ul { list-style: none; margin: 0; padding: 0; }
+
+form { display: grid; gap: 8px; margin-bottom: 12px; }
+form label { display: grid; gap: 3px; color: var(--muted); font-size: 12px; }
+form input, form select, form textarea { width: 100%; color: var(--foreground); font-size: 14px; }
+form textarea { resize: vertical; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+#notice {
+  margin: 0 0 10px;
+  padding: 8px;
+  border: 1px solid var(--destructive);
+  border-radius: var(--radius);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.session { display: flex; gap: 4px; margin-bottom: 4px; }
+.session .open {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  column-gap: 8px;
+  align-items: center;
+  text-align: left;
+  background: none;
+  border-color: transparent;
+}
+.session .open:hover { background: var(--raised); }
+.session .open[aria-current="true"] { background: var(--raised); border-color: var(--primary); }
+.session .name { overflow-wrap: anywhere; }
+.session small { grid-column: 2; color: var(--muted); }
+.session .stop { align-self: center; padding: 2px 7px; font-size: 12px; }
+.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+.dot.idle { background: var(--primary); }
+.dot.busy { background: var(--busy); }
+.dot.waiting { background: var(--warning); }
+#services { margin-top: 14px; color: var(--muted); }
+
+main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+#bar { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+#title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.prompt { padding: 10px; border-bottom: 1px solid var(--border); border-left: 4px solid var(--warning); background: var(--surface); }
+.prompt p { margin: 0 0 6px; }
+.prompt pre { max-height: 30vh; overflow: auto; margin: 0 0 8px; padding: 8px; background: var(--background); border-radius: var(--radius); white-space: pre-wrap; overflow-wrap: anywhere; }
+.prompt .actions { display: flex; gap: 8px; }
+
+#terminals { flex: 1; min-height: 0; display: grid; }
+#terminals.grid { grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 4px; }
+#empty { place-self: center; color: var(--muted); }
+.pane { position: relative; min-width: 0; min-height: 0; display: flex; flex-direction: column; border: 1px solid transparent; }
+.grid .pane.current { border-color: var(--primary); }
+.pane .screen { flex: 1; min-height: 0; overflow: hidden; padding: 2px 0 0 4px; }
+.pane .state { position: absolute; inset: auto 0 0; margin: 0; padding: 6px 10px; background: var(--raised); color: var(--warning); }
+
+dialog { background: var(--surface); color: var(--foreground); border: 1px solid var(--border); border-radius: var(--radius); max-width: 420px; }
+dialog::backdrop { background: rgb(0 0 0 / 70%); }
+dialog h2 { margin: 0; font-size: 16px; }
+
+@media (max-width: 720px) {
+  #sidebar { flex-basis: 200px; }
+  #terminals.grid { grid-template-columns: 1fr; }
+}

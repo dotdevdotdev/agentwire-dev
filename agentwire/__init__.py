@@ -1,3 +1,3 @@
-"""AgentWire - Multi-session voice web interface for AI coding agents."""
+"""AgentWire: Claude Code sessions in tmux, watched from a local browser portal."""
 
-__version__ = "1.88.0"
+__version__ = "2.0.0"

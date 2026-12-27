@@ -1,52 +1,66 @@
-"""AgentWire MCP Server.
+"""MCP tools for agents: the session commands and ``say``."""
 
-Exposes AgentWire capabilities as MCP tools for external agents.
-This allows tools like MoltBot, Claude Desktop, etc. to manage
-tmux sessions, remote machines, and voice features.
+from __future__ import annotations
 
-The tool surface is split per-domain across ``mcp_<domain>`` modules (mirrors
-the #495 CLI split). Importing each domain module runs its tool
-decorators, registering every tool on the shared ``mcp`` instance.
+from typing import Literal
 
-Usage:
-    agentwire mcp  # Starts MCP server on stdio
-"""
+from mcp.server.fastmcp import FastMCP
 
-from . import (
-    mcp_channels,  # noqa: F401
-    mcp_chrome,  # noqa: F401
-    mcp_council,  # noqa: F401
-    mcp_desktop,  # noqa: F401
-    mcp_handoff,  # noqa: F401
-    mcp_history,  # noqa: F401
-    mcp_listen,  # noqa: F401
-    mcp_lock,  # noqa: F401
-    mcp_machine,  # noqa: F401
-    mcp_msg,  # noqa: F401
-    mcp_notify,  # noqa: F401
-    mcp_pane,  # noqa: F401
-    mcp_projects,  # noqa: F401
-    mcp_scheduler,  # noqa: F401
-    mcp_scratchpad,  # noqa: F401
-    mcp_services,  # noqa: F401
-    mcp_session,  # noqa: F401
-    mcp_status,  # noqa: F401
-    mcp_task,  # noqa: F401
-    mcp_tunnels,  # noqa: F401
-    mcp_voice,  # noqa: F401
-    mcp_wiki,  # noqa: F401
-    mcp_worktree,  # noqa: F401
-)
-from .mcp_core import configure_logging, get_portal_url, logger, mcp
+from . import config as config_module
+from . import sessions, speech
+
+server = FastMCP("agentwire")
 
 
-def run_server():
-    """Run the MCP server on stdio transport."""
-    configure_logging()
-    logger.info("Starting AgentWire MCP server")
-    logger.info(f"Portal URL: {get_portal_url()}")
-    mcp.run(transport="stdio")
+@server.tool()
+def session_create(
+    session: str,
+    path: str | None = None,
+    first_message: str | None = None,
+    posture: Literal["auto", "prompted"] | None = None,
+    role: Literal["worker", "orchestrator", "none"] = "worker",
+    base: str | None = None,
+) -> dict:
+    """Start a Claude Code session in its own tmux session.
+
+    Named project/branch, it works in that git worktree of the project, new from
+    the default branch or from `base`."""
+    posture = posture or config_module.load().session.default_posture
+    return sessions.new(session, path=path, first_message=first_message, base=base,
+                        options=sessions.LaunchOptions(posture=posture, role=role))
 
 
-if __name__ == "__main__":
-    run_server()
+@server.tool()
+def sessions_list() -> list[dict]:
+    """List tmux sessions, with Claude's status (idle, busy or waiting on an answer) for each."""
+    return sessions.listing()
+
+
+@server.tool()
+def session_output(session: str, lines: int = 50) -> str:
+    """Read the last lines a session shows."""
+    return sessions.output(session, lines)
+
+
+@server.tool()
+def session_send(session: str, message: str) -> str:
+    """Type a message into a session and submit it. Refuses to overwrite a draft."""
+    sessions.send(session, message)
+    return f"Sent to {session}"
+
+
+@server.tool()
+def session_kill(session: str) -> str:
+    """Stop a session."""
+    sessions.kill(session)
+    return f"Stopped {session}"
+
+
+@server.tool()
+async def say(text: str) -> str:
+    """Speak one or two plain sentences to the user, out loud on their machine."""
+    return "Spoken" if await speech.say(config_module.load().tts, text) else "Could not play sound"
+
+
+def serve() -> None:
+    server.run(transport="stdio")
