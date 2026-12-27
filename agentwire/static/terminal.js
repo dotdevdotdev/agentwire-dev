@@ -1,0 +1,68 @@
+// One session's live terminal.
+
+import { connect } from './api.js';
+
+const encoder = new TextEncoder();
+
+export class TerminalPane {
+  constructor(container, session, onEnded) {
+    this.element = document.createElement('div');
+    this.element.className = 'pane';
+    this.screen = document.createElement('div');
+    this.screen.className = 'screen';
+    this.state = document.createElement('p');
+    this.state.className = 'state';
+    this.state.hidden = true;
+    this.element.append(this.screen, this.state);
+    container.append(this.element);
+
+    this.term = new Terminal({
+      cursorBlink: true,
+      fontSize: 13,
+      fontFamily: '"FiraMono Nerd Font Mono", Menlo, Monaco, "Courier New", monospace',
+      altClickMovesCursor: false,
+      macOptionClickForcesSelection: true, // Option+drag selects, past tmux's mouse mode
+      theme: { background: '#000000', foreground: '#e6edf3', cursor: '#00ff66', selectionBackground: '#1f5c38' },
+    });
+    this.fitter = new FitAddon.FitAddon();
+    this.term.loadAddon(this.fitter);
+    this.term.open(this.screen);
+    this.fit();
+
+    this.term.onData((data) => this.send(encoder.encode(data)));
+    this.term.onBinary((data) => this.send(Uint8Array.from(data, (c) => c.charCodeAt(0))));
+    this.term.onResize(({ cols, rows }) => this.send(JSON.stringify({ cols, rows })));
+    this.resizes = new ResizeObserver(() => this.fit());
+    this.resizes.observe(this.screen);
+
+    this.disconnect = connect({
+      path: () => `/ws/terminal/${session.split('/').map(encodeURIComponent).join('/')}`
+        + `?cols=${this.term.cols}&rows=${this.term.rows}`,
+      open: (ws) => { this.ws = ws; this.term.reset(); this.state.hidden = true; },
+      message: (event) => this.term.write(new Uint8Array(event.data)),
+      lost: () => this.say('Reconnecting…'),
+      ended: onEnded,
+    });
+  }
+
+  say(text) {
+    this.state.textContent = text;
+    this.state.hidden = false;
+  }
+
+  send(data) {
+    if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(data);
+  }
+
+  // A hidden pane has no size; it keeps its last one.
+  fit() {
+    if (this.screen.clientWidth && this.screen.clientHeight) this.fitter.fit();
+  }
+
+  close() {
+    this.disconnect();
+    this.resizes.disconnect();
+    this.term.dispose();
+    this.element.remove();
+  }
+}

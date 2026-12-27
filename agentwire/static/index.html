@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AgentWire</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
+<link rel="icon" type="image/png" sizes="64x64" href="/static/favicon-64.png">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="stylesheet" crossorigin="anonymous"
+      href="https://cdn.jsdelivr.net/npm/xterm@5.3.0/css/xterm.min.css"
+      integrity="sha384-9ftsg11+LSxVUaknegCfeKvlkO9EdIPI2op725RqY87IvhyGjElmpjZlP3LhTQjn">
+<link rel="stylesheet" href="/static/style.css">
+<script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/xterm@5.3.0/lib/xterm.min.js"
+        integrity="sha384-xjfWUeCWdMtvpAb/SmM6lMzS6pQGcQa0loOl1d97j6Odw0vjK9nW3+dTb/bn/mwH"></script>
+<script defer crossorigin="anonymous" src="https://cdn.jsdelivr.net/npm/xterm-addon-fit@0.8.0/lib/xterm-addon-fit.min.js"
+        integrity="sha384-dpjGwSSISUTz2taP54Bor7qkyMR20sSO9oe11UVYnGs2/YdUBf7HW30XKQx9PCzn"></script>
+<script type="module" src="/static/app.js"></script>
+</head>
+<body>
+<aside id="sidebar" aria-label="Sessions">
+  <header>
+    <img src="/static/logo.png" alt="" width="28" height="28">
+    <h1>AgentWire</h1>
+    <button id="new-toggle" type="button" aria-expanded="false" aria-controls="new-form">New</button>
+  </header>
+
+  <form id="new-form" hidden>
+    <label>Project <input name="project" list="projects" required autocomplete="off"></label>
+    <datalist id="projects"></datalist>
+    <label>Session name <input name="name" autocomplete="off" placeholder="same as the project"></label>
+    <label>Worktree <input name="worktree" autocomplete="off" placeholder="none: work in the project itself"></label>
+    <label>First message <textarea name="first_message" rows="3"></textarea></label>
+    <div class="row">
+      <label>Role
+        <select name="role"><option>worker</option><option>orchestrator</option><option>none</option></select>
+      </label>
+      <label>Permissions
+        <select name="posture"><option value="">default</option><option>auto</option><option>prompted</option></select>
+      </label>
+    </div>
+    <button type="submit" class="primary">Start session</button>
+  </form>
+
+  <p id="notice" role="alert" hidden></p>
+  <nav><ul id="sessions"></ul></nav>
+  <details id="services"><summary>AgentWire services</summary><ul id="service-list"></ul></details>
+</aside>
+
+<main>
+  <div id="bar">
+    <button id="sidebar-toggle" type="button" aria-controls="sidebar" aria-expanded="true">Sessions</button>
+    <span id="title"></span>
+    <button id="grid-toggle" type="button" aria-pressed="false" hidden>Side by side</button>
+  </div>
+  <section id="prompts" aria-label="Permission prompts" aria-live="assertive"></section>
+  <div id="terminals"><p id="empty">Choose a session to open its terminal.</p></div>
+</main>
+
+<dialog id="login">
+  <form method="dialog">
+    <h2>Connect to the portal</h2>
+    <p>Run <code>agentwire portal open</code>, or paste what <code>agentwire portal token</code> prints.</p>
+    <label>Token <input name="token" type="password" required autocomplete="off"></label>
+    <button type="submit" class="primary">Connect</button>
+  </form>
+</dialog>
+</body>
+</html>
