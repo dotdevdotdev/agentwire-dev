@@ -36,7 +36,8 @@ def test_install_is_repeatable_and_leaves_the_rest_alone(isolated):
     settings = isolated / ".claude" / "settings.json"
     settings.parent.mkdir()
     mine = {"model": "x", "permissions": {"allow": ["Bash(ls)"]},
-            "hooks": {"Notification": [{"hooks": [{"type": "command", "command": "mine"}]}]}}
+            "hooks": {"Notification": [{"hooks": [{"type": "command", "command": "mine"}]}],
+                      "PreToolUse": []}}
     settings.write_text(json.dumps(mine))
     assert installer.problems()
 

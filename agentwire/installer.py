@@ -38,7 +38,7 @@ def _register(settings: dict, entries: dict[str, dict]) -> bool:
     after = {event: _without_ours(groups) for event, groups in before.items()}
     for event, entry in entries.items():
         after.setdefault(event, []).append(entry)
-    after = {event: groups for event, groups in after.items() if groups}
+    after = {event: groups for event, groups in after.items() if groups or not before.get(event)}
     if after == before:
         return False
     settings["hooks"] = after
