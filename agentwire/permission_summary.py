@@ -2,7 +2,7 @@
 
 Built ONLY from the PermissionRequest hook payload (``tool_name``,
 ``tool_input``, ``agent_type``, ``agent_id``) plus the session name. It depends
-on no guard, reads no reason text, and does no I/O, so the spoken alert is
+on nothing else, reads no reason text, and does no I/O, so the spoken alert is
 always available and never blocks the permission wait.
 
 The output is one whole sentence phrased as a question. Every action phrase is

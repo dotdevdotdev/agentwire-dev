@@ -50,5 +50,6 @@ This is a new program with an old name. Nothing is migrated.
 | Portal windows, collage, topology, command palette, artifacts, mobile layout | A session list and terminals do the job |
 | Role library, `soul.md`, per-project `.agentwire.yml`, `aw-*` subagents | Two short roles; Claude Code has project settings |
 | In-tree GPU voice server and voice cloning | Run any server and set `tts.url` |
+| Everything for `damage-control-dev`: its `agentwire` rules pack is no longer used, and the docs no longer suggest it | Claude Code's auto mode reviews each action |
 | `init`, `dev`, `rebuild`, `uninstall` | `uv tool` and `agentwire hooks` |
 | Every MCP tool except six | They belonged to the features above |

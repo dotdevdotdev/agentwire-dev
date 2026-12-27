@@ -16,7 +16,7 @@ HEREDOC_CMD = (
 
 
 def _payload(tool_name, tool_input, **extra):
-    # Deliberately only the PermissionRequest hook fields: nothing from any guard.
+    # Deliberately only the PermissionRequest hook fields: nothing from any other hook.
     return {"tool_name": tool_name, "tool_input": tool_input, **extra}
 
 
