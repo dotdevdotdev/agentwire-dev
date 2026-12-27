@@ -43,6 +43,10 @@ export class TerminalPane {
     this.term.onData((data) => this.send(encoder.encode(data)));
     this.term.onBinary((data) => this.send(Uint8Array.from(data, (c) => c.charCodeAt(0))));
     this.term.onResize(() => this.sendSize());
+    this.element.addEventListener('type-letter', (event) => { // from hotkeys.js
+      event.preventDefault();
+      this.send(encoder.encode(event.detail));
+    });
     this.resizes = new ResizeObserver(() => this.fit());
     this.resizes.observe(this.screen);
 

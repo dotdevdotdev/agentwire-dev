@@ -26,7 +26,6 @@ function setPinned(pinned) {
 const toggle = () => setOpen(!isOpen());
 
 export const openSidebar = () => setOpen(true);
-export const closeSidebar = () => { if (!isPinned()) setOpen(false); };
 
 tab.onclick = toggle;
 pin.onclick = () => setPinned(!isPinned());
@@ -40,6 +39,8 @@ panel.addEventListener('keydown', (event) => {
   if (event.key === 'Escape' && !isPinned()) { setOpen(false); tab.focus(); }
 });
 
-// Nothing is open when the page loads, so start by showing the sessions.
+// Unpinned, it starts closed; the page opens it if there is no window to show.
 setPinned(localStorage.getItem(KEY) === 'true');
-setOpen(true);
+setOpen(isPinned());
+// Slide only from here on, not into the first picture of the page.
+requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.add('ready')));

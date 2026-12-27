@@ -1,6 +1,6 @@
 import { api, connect } from './api.js';
 import { onOption } from './hotkeys.js';
-import { closeSidebar, openSidebar } from './sidebar.js';
+import { openSidebar } from './sidebar.js';
 import { TerminalPane, fontSize, saveFontSize } from './terminal.js';
 
 const $ = (id) => document.getElementById(id);
@@ -73,16 +73,20 @@ function layout() {
   renderSessions();
 }
 
-// After a reload, open what was open, leaving out sessions that have ended.
 const WINDOWS_KEY = 'agentwire.windows';
-let restored = false;
 
+// After a reload, open what was open without waiting for the portal's list. A
+// terminal whose session has ended closes itself; `dropEnded` clears the rest.
 function restoreWindows() {
-  restored = true;
   const saved = JSON.parse(localStorage.getItem(WINDOWS_KEY) ?? '{"names":[]}');
-  for (const name of saved.names) if (sessions.some((s) => s.name === name)) panes.set(name, null);
-  if (panes.size) closeSidebar();
+  for (const name of saved.names) panes.set(name, null);
   show(panes.has(saved.current) ? saved.current : [...panes.keys()].at(-1) ?? null);
+}
+
+function dropEnded() {
+  for (const [name, pane] of [...panes]) {
+    if (!pane && !sessions.some((s) => s.name === name)) closePane(name);
+  }
 }
 
 // --- sidebar -----------------------------------------------------------------
@@ -287,6 +291,7 @@ function connected(on) {
   notify(on ? '' : 'Lost the portal; reconnecting…');
 }
 
+restoreWindows();
 connect({
   path: () => '/ws/events',
   open: () => connected(true),
@@ -296,7 +301,7 @@ connect({
     sessions = update.sessions ?? sessions;
     voices = update.voices ?? voices;
     if (update.prompts) { prompts = update.prompts; renderPrompts(); }
-    if (restored) renderSessions();
-    else restoreWindows();
+    if (update.sessions) dropEnded();
+    renderSessions();
   },
 });

@@ -99,7 +99,9 @@ async def bridge(ws: web.WebSocketResponse, session: str, cols: int, rows: int) 
             task.cancel()
         await asyncio.gather(*tasks, return_exceptions=True)
         loop.remove_reader(master)
+        # Hang up before anything else: a client that still has a terminal waits
+        # over half a second for it to be read, and holds up all of tmux meanwhile.
+        os.close(master)
         if process.returncode is None:
             process.terminate()
         await process.wait()
-        os.close(master)
