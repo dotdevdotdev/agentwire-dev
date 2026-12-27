@@ -47,7 +47,7 @@ This is a new program with an old name. Nothing is migrated.
 | Machines, tunnels, LAN access, certificates, device pairing | The portal is for this machine |
 | Speech-to-text, dictation, `listen`, `transcribe` | Claude Code has dictation |
 | Wiki, handoff, history, scratchpad, `fetch`, Chrome tab tracking | Outside the job; Claude Code covers most of it |
-| Portal windows, collage, topology, command palette, artifacts, mobile layout | A session list and terminals do the job |
+| Movable portal windows, collage, topology, command palette, artifacts, mobile layout | A session list and terminals do the job |
 | Role library, `soul.md`, per-project `.agentwire.yml`, `aw-*` subagents | Two short roles; Claude Code has project settings |
 | In-tree GPU voice server and voice cloning | Run any server and set `tts.url` |
 | Everything for `damage-control-dev`: its `agentwire` rules pack is no longer used, and the docs no longer suggest it | Claude Code's auto mode reviews each action |
