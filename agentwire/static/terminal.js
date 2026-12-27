@@ -29,6 +29,7 @@ export class TerminalPane {
 
     this.term = new Terminal({
       cursorBlink: true,
+      scrollback: 0, // tmux scrolls; this also gives the scrollbar's space to the text
       fontSize: fontSize(),
       fontFamily: '"FiraMono Nerd Font Mono", Menlo, Monaco, "Courier New", monospace',
       altClickMovesCursor: false,
