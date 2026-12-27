@@ -41,7 +41,7 @@ This is a new program with an old name. Nothing is migrated.
 |---|---|
 | `msg`, `notify`, notify-parent, dead letters, the watchdog, prompt routing, cohorts | Claude Code sessions message each other |
 | Notifications agent, email, SMS, web push, channels | A spoken alert and the portal cover it |
-| Scheduler, `ensure`, tasks, locks, usage-limit recovery | Claude Code schedules work itself |
+| Scheduler, `ensure`, tasks, locks, usage-limit recovery | launchd or a systemd timer can run `claude -p`: see [Scheduled jobs](docs/reference.md#scheduled-jobs) |
 | Council, briefing mode, `fleet` | `/brainstorm`, subagents and `agentwire list` |
 | Worker panes (`spawn`, `split`, `--pane`) | Subagents, or a session of its own |
 | Machines, tunnels, LAN access, certificates, device pairing | The portal is for this machine |

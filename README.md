@@ -47,6 +47,8 @@ Sessions run in Claude Code's auto mode, where its safety check reviews each act
 
 Every option is in `agentwire <command> --help`. The reference is [docs/reference.md](docs/reference.md).
 
+To run Claude Code on a schedule, see [Scheduled jobs](docs/reference.md#scheduled-jobs).
+
 ## Reaching the portal
 
 The portal listens on `127.0.0.1` only, and needs a token even there. `agentwire portal open` passes the token to your browser. See [SECURITY.md](SECURITY.md).
