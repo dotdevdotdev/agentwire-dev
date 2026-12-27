@@ -4,13 +4,26 @@ Earlier versions are described in the [GitHub releases](https://github.com/dotde
 
 ## 2.0.0
 
+### ⚠️ Upgrading from 1.x: action needed
+
+This is a new program with an old name. Nothing is migrated, and installing it alone leaves parts of 1.x running. **Follow the [upgrade guide](docs/upgrading.md)**, about ten minutes. It works even if you have already upgraded, and it says how to go back.
+
+What you need to do:
+
+1. **Stop 1.x and remove its hooks and background job.** Its hooks in `~/.claude/settings.json` fail once the old files are gone, and the job keeps running a command that no longer exists.
+2. **Start with a new `config.yaml`,** then run `agentwire hooks install`, `agentwire portal start` and `agentwire doctor`.
+3. **Open the portal at `http://localhost:8765`.** It was `https`, and it is no longer reachable from your network.
+4. **Restart running sessions** with `agentwire restart -s NAME`. The conversation continues.
+5. **Update `CLAUDE.md` files, skills and scripts** that use removed commands such as `msg`, `spawn` or `worktree NAME`. The guide lists each replacement.
+6. **Replace scheduled tasks and always-on sessions** with a [scheduled job](docs/reference.md#scheduled-jobs) or a [login job](docs/reference.md#opening-sessions-at-login). `.agentwire.yml`, `scheduler.yaml` and `services:` are not read.
+
+To stay on 1.x: `uv tool install --force agentwire-dev==1.88.0`.
+
+### What it is now
+
 AgentWire is now small. It starts, lists, reads, types into and stops Claude Code sessions, each in its own tmux session; shows them live in a portal on your own machine; tidies git worktrees; and speaks when a session needs you.
 
 Most of the rest duplicated what Claude Code now does itself, or was not used enough to justify what every session paid for it. A normal session used to start with about 4,700 tokens of AgentWire text; now it is about 450.
-
-### Upgrading
-
-This is a new program with an old name, and nothing is migrated. **Follow [Upgrading from 1.x](docs/upgrading.md)**: stop 1.x and remove its hooks, or they fail once their files are gone. It also maps each old command to its replacement and says how to go back.
 
 ### Changed
 
