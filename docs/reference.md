@@ -65,6 +65,53 @@ A worktree is finished when it has no uncommitted or untracked files, no session
 
 `tidy --yes` removes finished worktrees and their local branches. It never touches remote branches.
 
+## Scheduled jobs
+
+AgentWire 2.0 has no scheduler. To run Claude Code on a schedule, ask your agent to set up a launchd job (macOS) or a systemd timer (Linux) that runs `claude -p`.
+
+For example, this script writes a report on a project's open TODOs:
+
+```bash
+#!/bin/bash
+set -eu
+export PATH="$HOME/.local/bin:/usr/local/bin:/usr/bin:/bin"   # scheduled jobs get a very short PATH
+mkdir -p "$HOME/.local/state/todo-report"
+exec >> "$HOME/.local/state/todo-report/run.log" 2>&1         # the log file
+cd "$HOME/projects/shop"                                      # the working directory
+
+date
+claude -p "List the TODO comments in this project, grouped by how urgent they look." \
+  --permission-mode dontAsk --tools "Read,Bash" --allowedTools "Bash(git log *)" --strict-mcp-config
+```
+
+- **Permissions.** Nobody is there to answer a prompt. `dontAsk` denies everything that would need one, so the job can read its working directory, run read-only commands and do what `--allowedTools` names. Allow rules in your own settings still count. `--strict-mcp-config` leaves out your MCP servers.
+- **Jobs that change files.** Allow only the paths they need, for example `--tools "Read,Edit"` with `--allowedTools "Edit(./reports/**)"`. If the job needs broader shell access, turn on Claude Code's [sandbox](https://code.claude.com/docs/en/sandboxing) for it.
+
+On macOS, save this as `~/Library/LaunchAgents/com.example.todo-report.plist`. launchd does not expand `~`, so write the full path:
+
+```xml
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>Label</key><string>com.example.todo-report</string>
+  <key>ProgramArguments</key><array><string>/Users/you/bin/todo-report</string></array>
+  <key>StartCalendarInterval</key>
+  <dict><key>Weekday</key><integer>1</integer><key>Hour</key><integer>9</integer><key>Minute</key><integer>0</integer></dict>
+</dict>
+</plist>
+```
+
+```bash
+launchctl bootstrap gui/$(id -u) ~/Library/LaunchAgents/com.example.todo-report.plist
+launchctl kickstart gui/$(id -u)/com.example.todo-report    # run it once now, then read the log
+launchctl bootout gui/$(id -u)/com.example.todo-report      # turn it off
+```
+
+If the Mac is asleep at that time, the job runs when it wakes. If it is shut down, that run is skipped.
+
+On Linux, use a user service that runs the script and a timer with `OnCalendar=Mon 09:00`. `Persistent=true` in the timer catches up on a missed run, even after a shutdown. `loginctl enable-linger` lets it run while you are logged out.
+
 ## Agents
 
 `agentwire mcp` is a stdio MCP server with `session_create`, `sessions_list`, `session_output`, `session_send`, `session_kill` and `say`. It is optional: the commands do the same.
