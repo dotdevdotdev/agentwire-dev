@@ -30,6 +30,10 @@ async function attempt(action) {
 function show(name) {
   current = name;
   if (name && !panes.has(name)) {
+    // Make room first, so the terminal starts at its full height.
+    $('splash').hidden = true;
+    $('bar').hidden = false;
+    if ($('grid-toggle').ariaPressed !== 'true') for (const pane of panes.values()) pane.element.hidden = true;
     panes.set(name, new TerminalPane($('terminals'), name, () => closePane(name)));
     panes.get(name).element.addEventListener('focusin', () => {
       if (current !== name) show(name);
@@ -198,11 +202,12 @@ function showFontSize() {
 function setFontSize(size) {
   saveFontSize(size);
   showFontSize();
-  for (const pane of panes.values()) pane.applyFontSize();
+  for (const pane of panes.values()) pane.fit();
 }
 $('font-size').oninput = () => setFontSize($('font-size').value);
 $('font-size-reset').onclick = () => setFontSize(null);
 showFontSize();
+window.addEventListener('resize', showFontSize); // the default follows the width
 
 $('notice').querySelector('button').onclick = () => notify('');
 

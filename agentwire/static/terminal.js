@@ -42,14 +42,21 @@ export class TerminalPane {
 
     this.term.onData((data) => this.send(encoder.encode(data)));
     this.term.onBinary((data) => this.send(Uint8Array.from(data, (c) => c.charCodeAt(0))));
-    this.term.onResize(({ cols, rows }) => this.send(JSON.stringify({ cols, rows })));
+    this.term.onResize(() => this.sendSize());
     this.resizes = new ResizeObserver(() => this.fit());
     this.resizes.observe(this.screen);
 
     this.disconnect = connect({
       path: () => `/ws/terminal/${session.split('/').map(encodeURIComponent).join('/')}`
         + `?cols=${this.term.cols}&rows=${this.term.rows}`,
-      open: (ws) => { this.ws = ws; this.term.reset(); this.state.hidden = true; },
+      open: (ws) => {
+        this.ws = ws;
+        this.term.reset();
+        this.state.hidden = true;
+        // A resize while connecting was never sent, so tmux has the old size.
+        this.fit();
+        this.sendSize();
+      },
       message: (event) => this.term.write(new Uint8Array(event.data)),
       lost: () => this.say('Reconnecting…'),
       ended: onEnded,
@@ -65,15 +72,16 @@ export class TerminalPane {
     if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(data);
   }
 
-  // A hidden pane has no size; it keeps its last one.
-  fit() {
-    if (this.screen.clientWidth && this.screen.clientHeight) this.fitter.fit();
+  sendSize() {
+    this.send(JSON.stringify({ cols: this.term.cols, rows: this.term.rows }));
   }
 
-  // A hidden pane is measured again when it is shown.
-  applyFontSize() {
+  // A hidden pane keeps its size and its font until it is shown: xterm would
+  // measure a new font as 0 wide there, and not measure it again.
+  fit() {
+    if (!this.screen.clientWidth || !this.screen.clientHeight) return;
     this.term.options.fontSize = fontSize();
-    this.fit();
+    this.fitter.fit();
   }
 
   close() {
