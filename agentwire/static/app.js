@@ -54,7 +54,8 @@ function layout() {
     pane.element.hidden = !grid && name !== current;
     pane.element.classList.toggle('current', name === current);
   }
-  $('empty').hidden = panes.size > 0;
+  $('splash').hidden = panes.size > 0;
+  $('bar').hidden = panes.size === 0;
   $('grid-toggle').hidden = panes.size < 2;
   $('title').textContent = current ?? '';
   document.title = current ? `${current} · AgentWire` : 'AgentWire';
@@ -78,16 +79,18 @@ function renderOpen() {
 
 function sessionItem(session) {
   const state = session.status ?? 'none';
-  const says = session.waiting_for ?? session.status ?? 'not running Claude';
+  const says = session.waiting_for ? `waiting: ${session.waiting_for}` : session.status ?? 'not running Claude';
   const path = session.path.replace(/^\/Users\/[^/]+/, '~');
   const open = el('button', { type: 'button', className: 'open', onclick: () => show(session.name) },
     el('span', { className: `dot ${state}` }),
     el('span', { className: 'name', textContent: session.name }),
-    el('small', { textContent: `${says} · ${path}`, title: path }));
+    el('small', { textContent: path, title: path }),
+    el('span', { className: 'tag', textContent: says }));
   open.ariaCurrent = String(session.name === current);
 
   // First click arms the button, the second one stops the session.
-  const stop = el('button', { type: 'button', className: 'stop', textContent: 'Stop' });
+  const stop = el('button', { type: 'button', className: 'stop', textContent: '✕' });
+  stop.title = 'Stop this session';
   stop.ariaLabel = `Stop ${session.name}`;
   if (stopping.has(session.name)) {
     stop.textContent = stopping.get(session.name);
@@ -118,7 +121,7 @@ async function stopSession(name) {
 
 function renderSessions() {
   const count = sessions.filter((s) => !s.service).length;
-  $('count').textContent = `${count} session${count === 1 ? '' : 's'}`;
+  $('count').textContent = count;
   const focused = document.activeElement?.closest?.('.session')
     && [document.activeElement.className.split(' ')[0], document.activeElement.closest('.session').dataset.name];
   for (const [list, service] of [['sessions', false], ['service-list', true]]) {
@@ -202,6 +205,12 @@ $('font-size-reset').onclick = () => setFontSize(null);
 showFontSize();
 
 $('notice').querySelector('button').onclick = () => notify('');
+
+const tick = () => { $('clock').textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); };
+tick();
+setInterval(tick, 1000);
+
+$('close').onclick = () => closePane(current);
 
 $('grid-toggle').onclick = () => {
   toggle($('grid-toggle'), 'aria-pressed', $('grid-toggle').ariaPressed !== 'true');
