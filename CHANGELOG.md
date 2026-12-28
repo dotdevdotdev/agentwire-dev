@@ -2,7 +2,7 @@
 
 Earlier versions are described in the [GitHub releases](https://github.com/dotdevdotdev/agentwire-dev/releases).
 
-## Unreleased
+## 2.2.0
 
 ### Added
 
