@@ -240,8 +240,8 @@ class Portal:
         for ws in [*self.browsers, *self.terminals]:
             await ws.close()
 
-    def app(self, token: str) -> web.Application:
-        app = web.Application(middlewares=[auth.middleware(token), _errors])
+    def app(self, token: str, allowed_host: str | None = None) -> web.Application:
+        app = web.Application(middlewares=[auth.middleware(token, allowed_host), _errors])
         app.on_response_prepare.append(auth.add_headers)
         app.cleanup_ctx.append(self._lifetime)
         app.on_shutdown.append(self._close_sockets)
@@ -270,10 +270,10 @@ async def _health(_: web.Request) -> web.Response:
     return web.json_response({"status": "ok", "version": __version__})
 
 
-def serve(port: int) -> None:
+def serve(port: int, allowed_host: str | None) -> None:
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     logging.getLogger("aiohttp.access").setLevel(logging.WARNING)
-    web.run_app(Portal().app(auth.ensure_token()), host=HOST, port=port,
+    web.run_app(Portal().app(auth.ensure_token(), allowed_host), host=HOST, port=port,
                 # Lets `ask` notice that a hook hung up.
                 handler_cancellation=True,
                 print=lambda _: print(f"AgentWire portal on http://localhost:{port}", flush=True))

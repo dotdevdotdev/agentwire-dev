@@ -47,7 +47,8 @@ export function connect(handlers) {
   let closed = false;
 
   function attempt() {
-    ws = new WebSocket(`ws://${location.host}${handlers.path()}`,
+    const scheme = location.protocol === 'https:' ? 'wss' : 'ws';
+    ws = new WebSocket(`${scheme}://${location.host}${handlers.path()}`,
       ['agentwire', `agentwire.bearer.${token()}`]);
     ws.binaryType = 'arraybuffer';
     ws.onopen = () => { delay = 500; handlers.open?.(ws); };

@@ -8,6 +8,7 @@
 server:
   port: 8765
   session_name: agentwire-portal   # tmux session the portal runs in
+  allowed_host:                    # one more hostname, only for `tailscale serve`: see Phone access
 session:
   default_posture: auto            # auto or prompted
 projects:
@@ -47,6 +48,27 @@ After changing `alerts.permission_wait`, run `agentwire hooks install` again: Cl
 - **Terminal font.** A slider under Display. The default is 16px, or 20px in a narrow window.
 
 The pin, the font size and the open windows are remembered in the browser.
+
+### Phone access with Tailscale
+
+By default the portal answers only on this machine. With [Tailscale](https://tailscale.com) on this machine and your phone, `tailscale serve` can pass it on, over HTTPS, to devices on your tailnet. The portal itself still listens on `127.0.0.1` only.
+
+1. Find this machine's full name, such as `mymac.tailnet-xxxx.ts.net`: run `tailscale status --json` and look for `DNSName` under `Self`, without the final dot. MagicDNS and HTTPS certificates must be on in the Tailscale admin console.
+2. Put it in `~/.agentwire/config.yaml`:
+
+   ```yaml
+   server:
+     allowed_host: mymac.tailnet-xxxx.ts.net
+   ```
+
+3. Run `agentwire portal restart`, then `tailscale serve --bg 8765`.
+4. On the phone, open `https://mymac.tailnet-xxxx.ts.net` and paste the token that `agentwire portal token` prints.
+
+`allowed_host` is one exact name on the standard HTTPS port: no wildcard, port or `https://`. Without it, or under any other name, the portal answers `unknown host`.
+
+**Use this only with `tailscale serve`.** Never use Tailscale Funnel or any other public proxy or tunnel: the portal is a shell, and that would leave only its token between the internet and your machine. See [SECURITY.md](../SECURITY.md).
+
+To turn it off, run `tailscale serve --https=443 off`, remove the line and restart the portal.
 
 ## Alerts
 

@@ -142,7 +142,7 @@ def cmd_portal(args: argparse.Namespace) -> int:
     if args.action == "serve":
         from . import portal
 
-        portal.serve(config.server.port)
+        portal.serve(config.server.port, config.server.allowed_host)
         return 0
     if args.action in ("stop", "restart"):
         print("Portal stopped." if services.stop(session) else "Portal was not running.")
