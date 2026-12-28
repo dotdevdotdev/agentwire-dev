@@ -24,7 +24,7 @@ _NOT_APPROVABLE = {"AskUserQuestion", "ExitPlanMode"}
 def _speak(text: str) -> None:
     """Say it in a process of its own, so Claude never waits for the sound."""
     subprocess.Popen(
-        [paths.cli(), "say", "--", text],
+        [paths.cli(), "say", "--alert", "--", text],
         stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
         start_new_session=True,
     )

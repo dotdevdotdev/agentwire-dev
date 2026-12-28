@@ -10,7 +10,6 @@ stop a web page you happen to visit from using your browser to reach it.
 from __future__ import annotations
 
 import hmac
-import os
 import secrets
 from urllib.parse import urlsplit
 
@@ -36,18 +35,12 @@ CSP = "; ".join([
 ])
 
 
-def _write_token(token: str) -> str:
-    path = paths.token_file()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_name(f"{path.name}.{os.getpid()}")
-    with open(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
-        f.write(token + "\n")
-    temporary.replace(path)
-    return token
-
-
 def rotate_token() -> str:
-    return _write_token(secrets.token_urlsafe(32))
+    """A new token. Devices that got alerts with the old one stop getting them."""
+    token = secrets.token_urlsafe(32)
+    paths.push_file().unlink(missing_ok=True)
+    paths.write_private(paths.token_file(), token + "\n")
+    return token
 
 
 def ensure_token() -> str:

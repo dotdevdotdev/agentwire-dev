@@ -8,6 +8,7 @@ import json
 import sys
 import time
 import webbrowser
+from functools import partial
 
 from . import (
     __version__,
@@ -188,7 +189,8 @@ def cmd_say(args: argparse.Namespace) -> None:
     config = config_module.load()
     if args.voice:
         config.tts.voice = args.voice
-    if not asyncio.run(speech.say(config.tts, " ".join(args.text), client.voice_reporter(config))):
+    options = {"speaker": config.alerts.speaker, "share": partial(client.alert_devices, config)} if args.alert else {}
+    if not asyncio.run(speech.say(config.tts, " ".join(args.text), client.voice_reporter(config), **options)):
         raise AgentwireError("nothing on this machine could play the sound")
 
 
@@ -275,6 +277,8 @@ def build_parser() -> argparse.ArgumentParser:
     say = add("say", cmd_say, "Speak text on this machine", as_json=False)
     say.add_argument("text", nargs="+")
     say.add_argument("-v", "--voice")
+    say.add_argument("--alert", action="store_true",
+                     help="also on devices that turned alerts on in the portal")
 
     hook = add("hooks", cmd_hooks, "Connect alerts and skills to Claude Code", as_json=False)
     hook.add_argument("action", choices=("install", "uninstall"))

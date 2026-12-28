@@ -21,6 +21,19 @@ def token_file() -> Path:
     return home() / "portal.token"
 
 
+def push_file() -> Path:
+    return home() / "push.json"
+
+
+def write_private(path: Path, text: str) -> None:
+    """Replace *path* in one step with a file only its owner can read."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = path.with_name(f"{path.name}.{os.getpid()}")
+    with open(os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600), "w") as f:
+        f.write(text)
+    temporary.replace(path)
+
+
 def claude_dir() -> Path:
     return Path.home() / ".claude"
 

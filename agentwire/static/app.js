@@ -1,3 +1,4 @@
+import { offered, onAlertClick, pageConnected, playAlert } from './alerts.js';
 import { api, connect } from './api.js';
 import { onOption } from './hotkeys.js';
 import { openSidebar } from './sidebar.js';
@@ -276,12 +277,15 @@ function connected(on) {
 }
 
 restoreWindows();
+onAlertClick(show);
 connect({
   path: () => '/ws/events',
-  open: () => connected(true),
+  open: (ws) => { connected(true); pageConnected(ws); },
   lost: () => connected(false),
   message: (event) => {
     const update = JSON.parse(event.data);
+    if (update.offer) { offered(update.offer); return; }
+    if (update.alert) { playAlert(update.alert.audio); return; }
     sessions = update.sessions ?? sessions;
     voices = update.voices ?? voices;
     if (update.prompts) { prompts = update.prompts; renderPrompts(); }

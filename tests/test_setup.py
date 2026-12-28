@@ -181,3 +181,25 @@ async def test_mcp_tools():
                      "session_kill", "say"}
 
 
+
+
+async def test_an_alert_goes_to_devices_with_or_without_the_speaker(monkeypatch):
+    played, shared = [], []
+
+    async def synthesize(tts, text):
+        return b"wav"
+
+    async def play(audio, text, report):
+        played.append(audio)
+        return True
+
+    async def share(text, audio):
+        shared.append((text, audio))
+
+    monkeypatch.setattr(speech, "synthesize", synthesize)
+    monkeypatch.setattr(speech, "play", play)
+    assert await speech.say(config.TTS(), "hi", share=share)
+    assert await speech.say(config.TTS(), "hi", share=share, speaker=False)
+    assert played == [b"wav"] and shared == [("hi", b"wav")] * 2
+    assert await speech.say(config.TTS(), "hi")  # a plain `agentwire say` stays here
+    assert len(played) == 2 and len(shared) == 2

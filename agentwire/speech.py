@@ -17,6 +17,8 @@ logger = logging.getLogger(__name__)
 
 #: Called with ``preparing``, ``speaking``, then None.
 Report = Callable[[str | None], Awaitable[None]]
+#: Called with the text and its WAV, if there is one.
+Share = Callable[[str, bytes | None], Awaitable[None]]
 
 _PLAYERS = {"darwin": (["/usr/bin/afplay"],)}.get(sys.platform, (["paplay"], ["aplay", "-q"], ["play", "-q"]))
 #: Absolute on macOS: people shadow `say` on PATH with an `agentwire say` wrapper.
@@ -71,9 +73,16 @@ async def play(audio: bytes | None, text: str, report: Report = _unreported) -> 
     return False
 
 
-async def say(tts: TTS, text: str, report: Report = _unreported) -> bool:
+async def say(tts: TTS, text: str, report: Report = _unreported, *,
+              speaker: bool = True, share: Share | None = None) -> bool:
+    """Speak *text* here, and at the same time hand the sound to *share*."""
     await report("preparing")
     try:
-        return await play(await synthesize(tts, text), text, report)
+        audio = await synthesize(tts, text)
+        jobs = [play(audio, text, report)] if speaker else []
+        if share:
+            jobs.append(share(text, audio))
+        results = await asyncio.gather(*jobs)
+        return results[0] if speaker else True
     finally:
         await report(None)

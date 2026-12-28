@@ -22,4 +22,6 @@ A program already running as your user can read the token. It could also use tmu
 
 **AgentWire is not a sandbox.** It does not restrict what an approved command can do.
 
+**Alerts on other devices** are off until you turn them on in the portal on each device. Those notifications leave this machine through the browser maker's push service, encrypted for that one browser. The signing key and the devices' addresses are in `~/.agentwire/push.json` (mode 0600), and are never logged. Rotating the portal token deletes them.
+
 **The voice** listens on `127.0.0.1` without a token. All it can do is turn text into sound. Spoken permission alerts say what kind of action is asked for and never read out paths or commands.

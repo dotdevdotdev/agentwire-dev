@@ -10,8 +10,9 @@ from dataclasses import dataclass, field
 
 from aiohttp import WSMsgType, web
 
-from . import __version__, auth, paths, sessions, terminal, tmux
+from . import __version__, auth, paths, push, sessions, terminal, tmux
 from . import config as config_module
+from .devices import Devices
 from .errors import AgentwireError
 
 logger = logging.getLogger(__name__)
@@ -22,6 +23,8 @@ _POLL_SECONDS = 1
 _MAX_WAIT = 300
 #: Forget a voice whose process died without saying it was done.
 _MAX_VOICE_SECONDS = 60
+#: An alert carries its sound: about a minute of it at most.
+_MAX_BODY = 8 << 20
 
 
 @dataclass
@@ -62,6 +65,7 @@ class Portal:
     def __init__(self) -> None:
         self.browsers: set[web.WebSocketResponse] = set()
         self.terminals: set[web.WebSocketResponse] = set()
+        self.devices = Devices()
         self.prompts: dict[int, _Prompt] = {}
         self.voices: dict[str, str] = {}  # session -> preparing or speaking
         self.voice_timers: dict[str, asyncio.TimerHandle] = {}
@@ -114,10 +118,11 @@ class Portal:
                                 "prompts": [p.public() for p in self.prompts.values()]})
             self.browsers.add(ws)
             async for message in ws:
-                if message.type == WSMsgType.ERROR:
-                    break
+                if message.type == WSMsgType.TEXT:
+                    self.devices.heard(ws, message.json())
         finally:
             self.browsers.discard(ws)
+            self.devices.pages.pop(ws, None)
         return ws
 
     async def _set_voice(self, session: str, state: str | None) -> None:
@@ -136,6 +141,26 @@ class Portal:
         if not isinstance(session, str) or state not in ("preparing", "speaking", None):
             raise web.HTTPBadRequest(text="expected a session and a state")
         await self._set_voice(session, state)
+        return web.json_response({})
+
+    # --- alerts on other devices ------------------------------------------
+
+    async def alert(self, request: web.Request) -> web.Response:
+        body = await _body(request)
+        session, text, audio = (body.get(k) for k in ("session", "text", "audio"))
+        if not isinstance(session, str) or not isinstance(text, str) or not isinstance(audio, str | None):
+            raise web.HTTPBadRequest(text="expected a session, a text and perhaps audio")
+        return web.json_response(await self.devices.alert(session, text, audio))
+
+    async def push_key(self, _: web.Request) -> web.Response:
+        return web.json_response({"key": push.public_key()})
+
+    async def push_on(self, request: web.Request) -> web.Response:
+        push.subscribe(request.match_info["device"], await _body(request))
+        return web.json_response({})
+
+    async def push_off(self, request: web.Request) -> web.Response:
+        push.unsubscribe(request.match_info["device"])
         return web.json_response({})
 
     # --- sessions ---------------------------------------------------------
@@ -241,7 +266,8 @@ class Portal:
             await ws.close()
 
     def app(self, token: str, allowed_host: str | None = None) -> web.Application:
-        app = web.Application(middlewares=[auth.middleware(token, allowed_host), _errors])
+        app = web.Application(middlewares=[auth.middleware(token, allowed_host), _errors],
+                              client_max_size=_MAX_BODY)
         app.on_response_prepare.append(auth.add_headers)
         app.cleanup_ctx.append(self._lifetime)
         app.on_shutdown.append(self._close_sockets)
@@ -254,6 +280,10 @@ class Portal:
             web.delete("/api/sessions/{name:.+}", self.stop_session),
             web.get("/api/projects", self.list_projects),
             web.post("/api/voice", self.voice),
+            web.post("/api/alerts", self.alert),
+            web.get("/api/push", self.push_key),
+            web.put("/api/push/{device}", self.push_on),
+            web.delete("/api/push/{device}", self.push_off),
             web.post("/api/permissions", self.ask),
             web.post(r"/api/permissions/{id:\d+}", self.answer),
             web.get("/ws/events", self.events),

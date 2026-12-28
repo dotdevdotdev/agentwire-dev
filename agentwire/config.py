@@ -65,6 +65,8 @@ class TTS:
 class Alerts:
     idle: bool = True
     permission: bool = True
+    #: Speak on this machine too, not only on devices that turned alerts on.
+    speaker: bool = True
     #: Seconds a permission prompt also stays answerable from the portal.
     permission_wait: int = 45
 

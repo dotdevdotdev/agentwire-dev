@@ -26,6 +26,7 @@ To run a change for real, use a separate `AGENTWIRE_HOME`, ports and session nam
 | `worktrees.py` | List and tidy linked worktrees |
 | `hooks.py`, `permission_summary.py` | What Claude Code runs on idle and on a permission request |
 | `portal.py`, `terminal.py`, `auth.py`, `static/` | The portal, its terminals, who may use it, its page |
+| `devices.py`, `push.py`, `static/sw.js` | Alerts on other devices: play in the page, else Web Push |
 | `speech.py`, `playback_lane.py`, `tts/` | Voice: ask for WAV, play one at a time, the Kokoro server |
 | `installer.py`, `claude_settings.py` | Register the hook and skills in `~/.claude` |
 | `services.py`, `client.py`, `config.py`, `paths.py`, `doctor.py`, `tmux_socket.py` | Running the services, calling the portal, configuration, checks |
