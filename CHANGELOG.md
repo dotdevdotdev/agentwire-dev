@@ -2,6 +2,12 @@
 
 Earlier versions are described in the [GitHub releases](https://github.com/dotdevdotdev/agentwire-dev/releases).
 
+## Unreleased
+
+### Added
+
+- **The portal on your phone, over Tailscale.** Set `server.allowed_host` to your machine's `*.ts.net` name and run `tailscale serve`: see [Phone access with Tailscale](docs/reference.md#phone-access-with-tailscale). Off by default, and the portal still listens on `127.0.0.1` only. Never use it with Funnel or another public proxy.
+
 ## 2.0.0
 
 ### ⚠️ Upgrading from 1.x: action needed

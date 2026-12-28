@@ -1,5 +1,7 @@
 """Who may talk to the portal: this machine, holding the token.
 
+``server.allowed_host`` adds one name, for `tailscale serve` running here.
+
 The portal gives whoever reaches it a terminal, so it binds loopback only and
 every request that does anything needs the token. The Host and Origin checks
 stop a web page you happen to visit from using your browser to reach it.
@@ -71,13 +73,23 @@ def _is_public(request: web.Request) -> bool:
         request.path in ("/", "/health") or request.path.startswith("/static/"))
 
 
-def middleware(token: str):
+def _expected_origin(host: str, allowed_host: str | None) -> str | None:
+    """The only Origin a page served under *host* can have; None if we don't go by that name."""
+    if allowed_host and host.lower() == allowed_host:
+        return f"https://{allowed_host}"  # `tailscale serve` adds the TLS
+    if urlsplit(f"//{host}").hostname in _LOCAL_NAMES:
+        return f"http://{host}"
+    return None
+
+
+def middleware(token: str, allowed_host: str | None):
     @web.middleware
     async def check(request: web.Request, handler):
-        if urlsplit(f"//{request.host}").hostname not in _LOCAL_NAMES:
+        expected = _expected_origin(request.host, allowed_host)
+        if expected is None:
             raise web.HTTPForbidden(text="unknown host")
         origin = request.headers.get("Origin")
-        if origin and origin != f"http://{request.host}":
+        if origin and origin != expected:
             raise web.HTTPForbidden(text="origin not allowed")
         if not _is_public(request) and not hmac.compare_digest(
                 _presented_token(request).encode(), token.encode()):

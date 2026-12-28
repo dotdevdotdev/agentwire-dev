@@ -6,6 +6,7 @@ Every key is optional. Keys agentwire does not know are never applied;
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 from typing import Any
@@ -19,11 +20,16 @@ from .errors import AgentwireError
 #: Bypass is deliberately absent: agentwire never starts an unchecked session.
 POSTURES = {"auto": "auto", "prompted": "manual"}
 
+#: A full DNS name: no scheme, port, path, wildcard or IP address.
+_HOSTNAME = re.compile(r"([a-z0-9]([a-z0-9-]*[a-z0-9])?\.)+[a-z]([a-z0-9-]*[a-z0-9])?")
+
 
 @dataclass
 class Server:
     port: int = 8765
     session_name: str = "agentwire-portal"
+    #: The one other name the portal answers to, for `tailscale serve`.
+    allowed_host: str | None = None
 
 
 @dataclass
@@ -124,4 +130,11 @@ def load() -> Config:
             f"config: session.default_posture must be one of {', '.join(POSTURES)}, "
             f"got {config.session.default_posture!r}"
         )
+    if (host := config.server.allowed_host) is not None:
+        config.server.allowed_host = host.lower()
+        if not _HOSTNAME.fullmatch(config.server.allowed_host):
+            raise AgentwireError(
+                "config: server.allowed_host must be one full hostname, such as "
+                f"mymac.tailnet-xxxx.ts.net, got {host!r}"
+            )
     return config

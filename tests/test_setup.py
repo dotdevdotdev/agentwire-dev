@@ -23,10 +23,13 @@ from agentwire.tts import server as tts_server
 
 def test_config_defaults_and_overrides(configure):
     assert config.load().session.default_posture == "auto"
+    assert config.load().server.allowed_host is None
     configure("server: {port: 9, host: 0.0.0.0}\nscheduler: {autostart: true}\ntts:\n")
     loaded = config.load()
     assert loaded.server.port == 9
     assert loaded.unknown == ["server.host", "scheduler"]
+    configure("server: {allowed_host: MyMac.tailnet-xxxx.ts.net}")
+    assert config.load().server.allowed_host == "mymac.tailnet-xxxx.ts.net"
 
 
 @pytest.mark.parametrize("text, problem", [
@@ -34,6 +37,9 @@ def test_config_defaults_and_overrides(configure):
     ("server: {port: high}", "server.port must be a whole number"),
     ("tts: {enabled: 1}", "tts.enabled must be true or false"),
     ("tts: 5", "tts must be a mapping"),
+    *((f"server: {{allowed_host: '{host}'}}", "server.allowed_host must be one full hostname") for host in (
+        "", "*", "*.ts.net", ".ts.net", "mymac", "https://a.ts.net", "a.ts.net:443", "a.ts.net/",
+        "a.ts.net,b.ts.net", "100.64.0.1", "a.ts.net\\n")),
     ("a: [", "cannot read"),
 ])
 def test_config_mistakes_are_reported(configure, text, problem):

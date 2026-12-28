@@ -51,6 +51,44 @@ async def test_who_may_talk_to_it(client):
     assert got == cases
 
 
+async def test_one_extra_host_over_https():
+    host = "mymac.tailnet-xxxx.ts.net"
+    cases = [
+        ("/api/projects", host, f"https://{host}", 200),
+        ("/api/projects", host, None, 200),
+        ("/api/projects", host.upper(), f"https://{host}", 200),
+        ("/api/projects", host, f"http://{host}", 403),
+        ("/api/projects", host, "https://evil.example", 403),
+        ("/api/projects", host, f"https://{host}.evil.example", 403),
+        ("/api/projects", host, f"https://{host}:8443", 403),
+        ("/api/projects", "localhost", f"https://{host}", 403),
+        ("/api/projects", "localhost", "http://localhost", 200),
+        ("/api/projects", "localhost", "https://localhost", 403),
+        ("/", f"{host}.evil.example", None, 403),
+        ("/", f"evil{host}", None, 403),
+        ("/", f"evil.{host}", None, 403),
+        ("/", "other.tailnet-xxxx.ts.net", None, 403),
+        ("/", f"{host}:8443", None, 403),
+    ]
+
+    async def statuses(allowed_host):
+        app = portal.Portal().app(TOKEN, allowed_host)
+        async with TestClient(TestServer(app)) as client:
+            async def status(path, name, origin, token=TOKEN):
+                headers = {"Host": name, "Authorization": f"Bearer {token}"}
+                if origin:
+                    headers["Origin"] = origin
+                return (await client.get(path, headers=headers)).status
+
+            wrong_token = await status("/api/projects", host, f"https://{host}", "wrong")
+            return [(*case[:3], await status(*case[:3])) for case in cases], wrong_token
+
+    assert await statuses(host) == (cases, 401)
+    # Off by default: only this machine's own names work.
+    default = [(*case[:3], case[3] if case[1] == "localhost" else 403) for case in cases]
+    assert await statuses(None) == (default, 403)
+
+
 async def test_page_headers(client):
     response = await client.get("/")
     assert "frame-ancestors 'none'" in response.headers["Content-Security-Policy"]
@@ -61,7 +99,7 @@ def test_it_listens_on_loopback_only(monkeypatch, configure):
     served = {}
     monkeypatch.setattr(portal.web, "run_app", lambda app, **options: served.update(options))
     configure("server: {host: 0.0.0.0, port: 9999}")
-    portal.serve(9999)
+    portal.serve(9999, "mymac.tailnet-xxxx.ts.net")
     assert served["host"] == "127.0.0.1" and served["handler_cancellation"]
 
 

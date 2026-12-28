@@ -108,7 +108,7 @@ It no longer listens on your network. From a computer that can reach yours with 
 ssh -L 8765:127.0.0.1:8765 you@your-machine
 ```
 
-From a phone, use Claude Code's own [Remote Control](https://code.claude.com/docs/en/remote-control).
+From a phone, use Claude Code's own [Remote Control](https://code.claude.com/docs/en/remote-control), or open the portal over your tailnet: see [Phone access with Tailscale](reference.md#phone-access-with-tailscale). That is off until you set `server.allowed_host`, and is meant only for `tailscale serve`, never Funnel or another public proxy.
 
 ## Old files
 

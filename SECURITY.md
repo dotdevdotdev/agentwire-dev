@@ -13,6 +13,7 @@ In scope: the `agentwire` command, the portal, and the official PyPI packages.
 - It listens on `127.0.0.1` only. There is no setting to change that.
 - Every request except the page itself, its static files and `/health` needs the token in `~/.agentwire/portal.token` (mode 0600). Replace it with `agentwire portal token --rotate` and a portal restart.
 - Requests with a foreign `Origin` or an unknown `Host` are refused, so a web page you visit cannot use your browser to reach the portal.
+- `server.allowed_host` is off by default. It adds one exact hostname, and for it only that name's own `https` origin, so that `tailscale serve` on the same machine can pass the portal to your own tailnet. The listening address and the token stay as they are. Any device your tailnet lets reach this machine can then load the page, and needs the token for the rest. **Never put the portal behind Tailscale Funnel or any other public proxy.** See [Phone access with Tailscale](docs/reference.md#phone-access-with-tailscale).
 - Terminal code from the CDN is pinned by hash, and a content security policy blocks other scripts.
 
 A program already running as your user can read the token. It could also use tmux directly.
