@@ -138,6 +138,9 @@ button.danger { background: var(--destructive); border-color: var(--destructive)
 #sidebar summary:hover { color: var(--primary); }
 
 #sidebar label[for="font-size"] { display: flex; justify-content: space-between; padding: 0 4px; color: var(--muted); font-size: 13px; }
+#alerts-row { display: flex; align-items: center; gap: 8px; padding: 4px; color: var(--muted); font-size: 13px; }
+#alerts-row input { width: 18px; height: 18px; accent-color: var(--primary); }
+#alerts-note { margin: 0; padding: 0 4px 4px; color: var(--warning); font-size: 12px; }
 #font-size-row { display: flex; align-items: center; gap: 8px; padding: 4px; }
 #font-size { flex: 1; min-width: 0; padding: 0; accent-color: var(--primary); }
 

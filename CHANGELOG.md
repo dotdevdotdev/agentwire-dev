@@ -2,6 +2,13 @@
 
 Earlier versions are described in the [GitHub releases](https://github.com/dotdevdotdev/agentwire-dev/releases).
 
+## Unreleased
+
+### Added
+
+- **Alerts on your phone or tablet.** Turn on "Alerts on this device" in the portal's sidebar, and alerts are spoken there as well. When the page cannot play sound, a notification shows the session and the text instead. See [Alerts on your phone or tablet](docs/reference.md#alerts-on-your-phone-or-tablet). Off by default.
+- `alerts.speaker: false` keeps alerts off this machine's speakers.
+
 ## 2.1.0
 
 ### Added

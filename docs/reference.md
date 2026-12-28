@@ -23,6 +23,7 @@ alerts:
   idle: true                       # speak when a session waits for you
   permission: true                 # speak and show permission prompts
   permission_wait: 45              # seconds a prompt can be answered from the portal
+  speaker: true                    # speak on this machine; false = only on devices with alerts on
 ```
 
 Set `AGENTWIRE_HOME` to keep the config, token and logs somewhere other than `~/.agentwire`, for example to try a second copy beside your own. Use different ports and session names in it.
@@ -79,7 +80,20 @@ To turn it off, run `tailscale serve --https=443 off`, remove the line and resta
 
 Sessions outside tmux are ignored. Errors go to `~/.agentwire/logs/hook.log`.
 
-Sound plays on this machine, one utterance at a time. If the voice server is down, the system voice (`say` or `espeak`) speaks. A server of your own must answer `POST /tts` with `{"text": ..., "voice": ...}` by returning a WAV, and `GET /health` with `{"status": "ok"}`.
+On this machine, one utterance plays at a time. If the voice server is down, the system voice (`say` or `espeak`) speaks. A server of your own must answer `POST /tts` with `{"text": ..., "voice": ...}` by returning a WAV, and `GET /health` with `{"status": "ok"}`.
+
+### Alerts on your phone or tablet
+
+Open the portal on the device ([over Tailscale](#phone-access-with-tailscale)), turn on **Alerts on this device** in the sidebar, and allow notifications. From then on each alert reaches it in one of two ways:
+
+- **The same voice**, while the portal's page can play sound. The page may be in the background, but Android's Chrome freezes a background page after about five minutes. After a reload, touch the page once, or the browser keeps it silent.
+- **A notification** with the session's name and the alert's text, when the page does not answer within two seconds or is closed. It makes the device's own notification sound, because browsers offer no other. Tap it to open the session.
+
+This machine speaks too, unless you set `alerts.speaker: false`. `agentwire say` by itself stays on this machine; `agentwire say --alert` also goes to the devices.
+
+Notifications go out through the push service of the device's browser: Google's for Chrome, Apple's for Safari, Mozilla's for Firefox. The text is encrypted for that one browser. The service sees when an alert is sent, how big it is and this machine's IP address. Nothing new can reach the portal from outside. Until a device has allowed notifications, nothing is sent to any of these services.
+
+To stop, turn the switch off on the device. For a device you no longer have, run `agentwire portal token --rotate` and restart the portal: it forgets every device, and those you still use sign up again when you open the portal with the new token.
 
 ## Worktree tidy
 

@@ -53,7 +53,7 @@ To run Claude Code on a schedule, see [Scheduled jobs](https://github.com/dotdev
 
 ## Reaching the portal
 
-The portal listens on `127.0.0.1` only, and needs a token even there. `agentwire portal open` passes the token to your browser. To open it on your phone, see [Phone access with Tailscale](https://github.com/dotdevdotdev/agentwire-dev/blob/main/docs/reference.md#phone-access-with-tailscale). See also [SECURITY.md](https://github.com/dotdevdotdev/agentwire-dev/blob/main/SECURITY.md).
+The portal listens on `127.0.0.1` only, and needs a token even there. `agentwire portal open` passes the token to your browser. To open it on your phone, see [Phone access with Tailscale](https://github.com/dotdevdotdev/agentwire-dev/blob/main/docs/reference.md#phone-access-with-tailscale); it can also [get the spoken alerts](https://github.com/dotdevdotdev/agentwire-dev/blob/main/docs/reference.md#alerts-on-your-phone-or-tablet). See also [SECURITY.md](https://github.com/dotdevdotdev/agentwire-dev/blob/main/SECURITY.md).
 
 ## License
 
