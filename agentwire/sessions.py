@@ -72,6 +72,8 @@ def _launch(name: str, cwd: Path, command: list[str]) -> None:
     script.write_text(
         f"rm -f {shlex.quote(str(script))}\n"
         "unset CLAUDECODE\n"
+        # Wrap wide tables: the portal cannot scroll them sideways.
+        "export CLAUDE_CODE_HORIZONTAL_SCROLL=0\n"
         f"{shlex.join(command)} || {{\n"
         "  printf '\\nClaude Code exited with status %s. Press Enter to close.\\n' \"$?\"\n"
         "  read -r _\n"

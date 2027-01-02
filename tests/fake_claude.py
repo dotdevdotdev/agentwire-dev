@@ -26,7 +26,8 @@ if "broken" in argv:
 options = dict(zip(argv, argv[1:]))
 record = state / f"{os.getpid()}.json"
 report = {"pid": os.getpid(), "cwd": os.getcwd(), "name": options["--name"], "status": "idle",
-          "sessionId": options.get("--resume", f"conversation-{os.getpid()}"), "argv": argv}
+          "sessionId": options.get("--resume", f"conversation-{os.getpid()}"), "argv": argv,
+          "sideways": os.environ.get("CLAUDE_CODE_HORIZONTAL_SCROLL")}
 
 
 def save(**changes) -> None:
