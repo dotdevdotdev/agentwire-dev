@@ -41,6 +41,12 @@ def test_a_long_first_message_survives(fake_claude, project):
     assert argv(fake_claude, "demo")[-1] == "x" * 40_000
 
 
+def test_wide_tables_wrap_instead_of_running_off_the_edge(fake_claude, project):
+    sessions.new("demo")
+    [report] = [json.loads(f.read_text()) for f in fake_claude.glob("*.json")]
+    assert report["sideways"] == "0"
+
+
 def test_no_session_skips_permission_checks(fake_claude, project):
     sessions.new("demo", options=LaunchOptions(posture="prompted", role="none", model="haiku"))
     command = argv(fake_claude, "demo")

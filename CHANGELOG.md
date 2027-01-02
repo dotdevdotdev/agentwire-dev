@@ -2,6 +2,12 @@
 
 Earlier versions are described in the [GitHub releases](https://github.com/dotdevdotdev/agentwire-dev/releases).
 
+## Unreleased
+
+### Fixed
+
+- Wide tables are no longer cut off with "…" at the right edge. Claude Code expects you to scroll them sideways, which the portal cannot do, so AgentWire now starts sessions with `CLAUDE_CODE_HORIZONTAL_SCROLL=0` and they wrap. Restart running sessions to get it. For sessions you start yourself, set it under `env` in `~/.claude/settings.json`.
+
 ## 2.2.0
 
 ### Added
